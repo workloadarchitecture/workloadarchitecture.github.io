@@ -417,6 +417,8 @@ select.f-type.none { color: var(--muted); border-style: dashed; }
 .wkcol { padding: 6px 8px; background: var(--sunk); font-size: 12px; font-variant-numeric: tabular-nums; display: flex; flex-direction: column; gap: 2px; }
 .wkcol .k { color: var(--muted); font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; }
 .wkcol .v { font-weight: 600; }
+.wkcol .thr { color: var(--ink); font-size: 11.5px; margin-top: -1px; }
+.wkcol .thr i { font-style: normal; color: var(--muted); white-space: nowrap; }
 .wkcol .wkno { font-family: var(--font-display); font-weight: 700; font-size: 15px; color: var(--ink); line-height: 1.1; } .wkcol .wkno2 { font-size: 11px; color: var(--muted); margin-bottom: 3px; } .wkcol .wkno + .k { margin-top: 3px; } .wkstart { font-family: var(--font-body); font-size: 9.5px; font-weight: 700; text-transform: uppercase; color: var(--accent); background: var(--accent-soft); border-radius: 3px; padding: 0 4px; vertical-align: 2px; }
 #b-wkreset-form { display: inline-flex; gap: 4px; align-items: center; }
 .wkcol .wch { font-size: 11px; color: var(--muted); margin: -1px 0 3px; white-space: nowrap; }
@@ -2263,6 +2265,15 @@ function monthWeeks() {
   const ws = []; for (let k = 0, w = weekStart(first); k < 6; k++, w = addDays(w, 7)) ws.push(w); return ws;
 }
 // Weekly totals: plan, actual (days with actuals), forecast = actual where known, else plan
+/* weekly throw counts, counted like the day squares: throws, with plyo warmup (not reverse throws) kept separate */
+function weekThrows(w, from, to) {
+  let p = 0, pw = 0, a = 0, aw = 0, an = 0;
+  for (let i = 0; i < 7; i++) { const d = addDays(w, i); if ((from && d < from) || (to && d > to)) continue;
+    const sp = splitPlanned(B.draft[d]); p += sp.oN; pw += sp.zN + sp.wuN;
+    if (hasActual(d)) { const tot = dayTotal(d, null, true).n; let wu = 0; for (const x of (dayInfo.get(d)?.plyos || [])) if (+x[1] > 0 && plyoCat(x) === 'plyo_wu') wu += +x[1]; a += Math.max(0, tot - wu); aw += wu; an++; } }
+  return {p, pw, a, aw, an};
+}
+const thrLine = (n, wu) => `<span class="thr" title="${n} throws${wu ? `, plus ${wu} plyo warmup` : ''}">${fmt(n)} throws${wu ? ` <i>+${fmt(wu)} plyo WU</i>` : ''}</span>`;
 function weekVals(w) {
   let p = 0, a = 0, an = 0, fc = 0;
   for (let i = 0; i < 7; i++) { const d = addDays(w, i); const pv = dayPlanWL(B.draft[d]); p += pv; if (hasActual(d)) { const av = actualWL(d); a += av; an++; fc += av; } else fc += pv; }
@@ -2328,7 +2339,8 @@ function weekColHTML(w) {
   const planCh = wkChange(cur.p, prv.p, cur.p);
   const actCh = cur.an === 7 && prv.an === 7 ? wkChange(cur.a, prv.a, cur.a) : '';
   const fcCh = cur.an > 0 && cur.an < 7 ? wkChange(cur.fc, prv.an === 7 ? prv.a : prv.fc, cur.fc) : '';
-  return `<div class="wkcol">${weekNumHTML(w)}<span class="k">Plan</span><span class="v">${fmt(wp)}</span>${planCh}${c ? `<span class="k">${esc(c.label.split(' · ')[0])}</span><span class="v">${fmt(wc)}</span>` : ''}${wan ? `<span class="k">Actual${wan < 7 ? `, ${wan}d` : ''}</span><span class="v">${fmt(wa)}</span>${actCh}` : ''}${fcCh ? `<span class="k">Forecast</span><span class="v">${fmt(cur.fc)}</span>${fcCh}` : ''}</div>`;
+  const t = weekThrows(w);
+  return `<div class="wkcol">${weekNumHTML(w)}<span class="k">Plan</span><span class="v">${fmt(wp)}</span>${t.p || t.pw ? thrLine(t.p, t.pw) : ''}${planCh}${c ? `<span class="k">${esc(c.label.split(' · ')[0])}</span><span class="v">${fmt(wc)}</span>` : ''}${wan ? `<span class="k">Actual${wan < 7 ? `, ${wan}d` : ''}</span><span class="v">${fmt(wa)}</span>${thrLine(t.a, t.aw)}${actCh}` : ''}${fcCh ? `<span class="k">Forecast</span><span class="v">${fmt(cur.fc)}</span>${fcCh}` : ''}</div>`;
 }
 const MOUND_LABEL = {'Touch & Feel': 'T&F', 'Side': 'SIDE', 'Live BP': 'LIVE BP', 'Game': 'GAME', 'Rehab Game': 'REHAB GAME'};
 // Mound summary line, e.g. "SIDE –/25": ups / pitches (ups aren't in the builder yet, so "–")
@@ -3537,7 +3549,7 @@ function pdfWeekPages(from, to, opt) {
     if (y + h > bottom && y > top) newPage();
     const L = weekLabel(w); const wl = L.reset ? `${L.reset.label} wk ${L.reset.n}${L.base ? ` (Week ${L.base})` : ''}` : L.base ? `Week ${L.base}` : '';
     const wp = days.reduce((s, d) => s + (d < from || d > to ? 0 : dayPlanWL(B.draft[d])), 0);
-    pg.rect(X, y, W, 13, NAVY); pg.text(X + 6, y + 9.2, `${wl ? wl + ' · ' : ''}${longDate(w)} - ${longDate(days[6])}`, {size: 8, bold: true, color: [255, 255, 255]}); pg.text(X + W - 6, y + 9.2, `${fmt(wp)} workload units this week`, {size: 7.5, bold: true, color: [255, 255, 255], align: 'right'});
+    pg.rect(X, y, W, 13, NAVY); pg.text(X + 6, y + 9.2, `${wl ? wl + ' · ' : ''}${longDate(w)} - ${longDate(days[6])}`, {size: 8, bold: true, color: [255, 255, 255]}); const wt = weekThrows(w, from, to); pg.text(X + W - 6, y + 9.2, `${fmt(wp)} workload units this week${wt.p || wt.pw ? ` · ${fmt(wt.p)} throws${wt.pw ? ` + ${fmt(wt.pw)} plyo warmup` : ''}` : ''}`, {size: 7.5, bold: true, color: [255, 255, 255], align: 'right'});
     const y0 = y + 13;
     days.forEach((d, i) => {
       const x = X + i * cw, day = B.draft[d], outside = d < from || d > to; let yy = y0;
@@ -4203,7 +4215,7 @@ const ES_PHRASES = [
   ['ACWR before 28 days of throwing (no alerts yet)', 'ACWR antes de 28 días lanzando (todavía sin alertas)'],
   ['Daily workload units: actual to date, then the plan (lighter). ACWR = 9-day ÷ 28-day EWMA, right axis.', 'Unidades de carga diarias: lo real hasta hoy y luego el plan (más claro). ACWR = EWMA de 9 días ÷ 28 días, eje derecho.'],
   ['Game or Live BP day', 'Día de juego o Live BP'], ['ACWR range', 'Rango ACWR'], ['Mound T&F', 'Montículo T&F'], ['Planned (lighter)', 'Planificado (más claro)'], ['Week by week', 'Semana por semana'], ['(after 28 days of throwing).', '(después de 28 días lanzando).'],
-  ['workload units this week', 'unidades de carga esta semana'], ['+ unsaved changes', '+ cambios sin guardar'], ['Downloaded', 'Descargado'], ['saved', 'guardado'], ['Other', 'Otros'],
+  ['workload units this week', 'unidades de carga esta semana'], ['plyo warmup', 'calentamiento plyo'], ['plyo WU', 'calent. plyo'], ['+ unsaved changes', '+ cambios sin guardar'], ['Downloaded', 'Descargado'], ['saved', 'guardado'], ['Other', 'Otros'],
   ...Object.entries(ES_MONTH).map(([k, v]) => [k.toUpperCase(), v.toUpperCase()]),
   // small words last
   ['pitches', 'lanzamientos'], ['throws', 'tiros'], ['per inning', 'por entrada'], ['per up', 'por tanda'], ['inn', 'ent.'], ['ups', 'tandas'], ['up', 'tanda'], ['Pitches', 'Lanzamientos'], ['days', 'días'], ['day', 'día'],
