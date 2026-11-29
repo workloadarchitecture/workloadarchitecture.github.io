@@ -15,6 +15,9 @@ body { margin: 0; background: #f4f4f1; font-family: 'IBM Plex Sans', system-ui, 
 #gate .card { max-width: 380px; width: 100%; text-align: center; }
 #gate .gate-mark svg { display: block; margin: 0 auto 14px; }
 #gate .gate-word { font: 700 40px/1 'Barlow Condensed', system-ui, sans-serif; letter-spacing: .03em; text-transform: uppercase; color: #0C2340; margin: 0 0 10px; }
+#gate .gate-lang { display: inline-flex; gap: 4px; padding: 4px; margin: 4px 0 14px; border-radius: 999px; background: #0C2340; box-shadow: 0 0 0 3px #EF9F27; }
+#gate .gate-lang button { min-width: 112px; min-height: 42px; border: 0; border-radius: 999px; background: transparent; color: #fff; font: 600 16px/1 'IBM Plex Sans', system-ui, sans-serif; cursor: pointer; }
+#gate .gate-lang button.on { background: #fff; color: #0C2340; }
 #gate .gate-word span { display: block; font: 600 12px/1.6 'IBM Plex Sans', system-ui, sans-serif; letter-spacing: .32em; color: #4A5550; }
 @media (prefers-color-scheme: dark) { #gate .gate-word { color: #fff; } #gate .gate-word span { color: #B8C2BD; } }
 #gate p { margin: 0 0 22px; color: #5b6560; }
@@ -24,9 +27,24 @@ body { margin: 0; background: #f4f4f1; font-family: 'IBM Plex Sans', system-ui, 
 #gate .gate-foot { margin: 28px 0 0; font-size: 12.5px; } #gate .gate-foot a { color: inherit; }
 .pw-userbar { display: flex; justify-content: flex-end; align-items: center; gap: 10px; font-size: 12.5px; color: #6b7570; padding: 6px max(16px, env(safe-area-inset-right)) 0; }
 .pw-userbar button { font-size: 12.5px; padding: 3px 10px; min-height: 0; }
+/* language switch: players get it at the very top; the first visit asks outright */
+#lang-bar { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 8px max(12px, env(safe-area-inset-left)) 0; padding: 8px 12px; border-radius: 14px; background: #0C2340; color: #fff; font: 600 14px/1.2 'IBM Plex Sans', system-ui, sans-serif; }
+#lang-bar .lb-ic { font-size: 18px; }
+#lang-bar .lb-seg { display: inline-flex; background: rgba(255,255,255,.14); border-radius: 999px; padding: 3px; gap: 3px; }
+#lang-bar .lb-seg button { min-height: 38px; min-width: 104px; border: 0; border-radius: 999px; background: transparent; color: #fff; font: 600 15px/1 'IBM Plex Sans', system-ui, sans-serif; padding: 0 16px; cursor: pointer; }
+#lang-bar .lb-seg button.on { background: #fff; color: #0C2340; }
+#lang-bar.first { flex-direction: column; padding: 18px 14px 16px; margin-top: 10px; background: #0C2340; box-shadow: 0 0 0 4px #EF9F27; animation: lbpulse 1.6s ease-in-out 3; }
+#lang-bar.first .lb-q { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 19px; }
+#lang-bar.first .lb-q b + b { color: #F6C26B; }
+#lang-bar.first .lb-seg button { min-height: 48px; min-width: 128px; font-size: 17px; }
+#lang-bar.first .lb-seg button.on { background: transparent; color: #fff; } /* nothing chosen yet */
+@keyframes lbpulse { 50% { box-shadow: 0 0 0 9px rgba(239,159,39,.45); } }
+#lang-bar.coach { display: flex; width: max-content; margin: 0 auto 10px; padding: 3px 4px 3px 10px; font-size: 12.5px; background: var(--ink, #17201d); }
+#lang-bar.coach .lb-seg button { min-height: 26px; min-width: 0; font-size: 12.5px; padding: 0 10px; }
+@media print { #lang-bar { display: none; } }
 </style>
 </head><body>
-<div id="gate"><div class="card"><div class="gate-mark"><svg width="88" height="88" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Pitcher Workload"><rect width="120" height="120" rx="28" fill="#0C2340"/><rect x="12" y="42" width="96" height="28" rx="7" fill="#2FA37A" fill-opacity="0.42"/><path d="M16 90 C 30 90, 33 50, 49 55 S 67 69, 79 59 S 90 51, 94 53" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="99" cy="54" r="9" fill="#FFFFFF"/><path d="M94.5 48.5 Q 97.5 54 94.5 59.5 M103.5 48.5 Q 100.5 54 103.5 59.5" fill="none" stroke="#E0632E" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="gate-word"><span>Pitcher</span>Workload</div><p>Sign in with the Google account your coach has on file.</p><div id="gate-btn" hidden></div><div id="gate-load">Loading…</div><div id="gate-msg"></div><p class="gate-foot">A private tool for planning and tracking pitchers' throwing workload. <a href="privacy.html">Privacy</a></p></div></div>
+<div id="gate"><div class="card"><div class="gate-mark"><svg width="88" height="88" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Pitcher Workload"><rect width="120" height="120" rx="28" fill="#0C2340"/><rect x="12" y="42" width="96" height="28" rx="7" fill="#2FA37A" fill-opacity="0.42"/><path d="M16 90 C 30 90, 33 50, 49 55 S 67 69, 79 59 S 90 51, 94 53" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="99" cy="54" r="9" fill="#FFFFFF"/><path d="M94.5 48.5 Q 97.5 54 94.5 59.5 M103.5 48.5 Q 100.5 54 103.5 59.5" fill="none" stroke="#E0632E" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="gate-word"><span>Pitcher</span>Workload</div><div class="gate-lang" role="group" aria-label="Language / Idioma"><button type="button" data-gl="en" lang="en">English</button><button type="button" data-gl="es" lang="es">Español</button></div><p id="gate-p">Sign in with the Google account your coach has on file.</p><div id="gate-btn" hidden></div><div id="gate-load">Loading…</div><div id="gate-msg"></div><p class="gate-foot"><span id="gate-foot">A private tool for planning and tracking pitchers' throwing workload.</span> <a href="privacy.html" id="gate-priv">Privacy</a></p></div></div>
 <template id="app-markup">
 
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -3294,7 +3312,7 @@ const tint = (c, k) => c.map(v => Math.round(v + (255 - v) * k));
 const WINANSI = {0x20AC: 0x80, 0x201A: 0x82, 0x2026: 0x85, 0x2022: 0x95, 0x2013: 0x96, 0x2014: 0x97, 0x2018: 0x91, 0x2019: 0x92, 0x201C: 0x93, 0x201D: 0x94, 0x2122: 0x99};
 const PDF_REPL = {'≤': '<=', '≥': '>=', '▲': '+', '▼': '-', '→': '->', '−': '-', '⚠': '!', '✓': '', '÷': '/'};
 // Text as it will print: characters Helvetica can't show are swapped or dropped
-function pdfClean(s) { let o = ''; for (const ch of String(s ?? '')) { const c = ch.codePointAt(0); if (c < 128 || (c >= 160 && c <= 255) || WINANSI[c]) o += ch; else if (PDF_REPL[ch] !== undefined) o += PDF_REPL[ch]; } return o.replace(/\s+/g, ' ').trim(); }
+function pdfClean(s) { s = String(s ?? ''); if (PDF_ES && !PDF_RAW) s = trES(s); let o = ''; for (const ch of s) { const c = ch.codePointAt(0); if (c < 128 || (c >= 160 && c <= 255) || WINANSI[c]) o += ch; else if (PDF_REPL[ch] !== undefined) o += PDF_REPL[ch]; } return o.replace(/\s+/g, ' ').trim(); }
 function pdfEsc(s) { let o = ''; for (const ch of pdfClean(s)) { const c = ch.codePointAt(0); const b = c < 256 ? c : WINANSI[c]; const x = String.fromCharCode(b); o += (x === '(' || x === ')' || x === '\\') ? '\\' + x : x; } return o; }
 const PDF_CTX = document.createElement('canvas').getContext('2d');
 // Arial and Helvetica share character widths, so the page's Arial measures what the PDF will print
@@ -3358,7 +3376,7 @@ function pdfHeader(pg, section, sub) {
   const lh = 36, lw = lh * PDF_LOGO_W / PDF_LOGO_H;
   pg.image(PM, 16, lw, lh);
   pg.text(PM + lw + 10, 29, 'NEW YORK YANKEES - WORKLOAD PLAN', {size: 9, bold: true, color: NAVY, cs: 0.8});
-  pg.text(PM + lw + 10, 47, PITCHER_NAME, {size: 17, bold: true, color: INK});
+  pdfRaw(() => pg.text(PM + lw + 10, 47, PITCHER_NAME, {size: 17, bold: true, color: INK}));
   if (section) pg.text(pg.w - PM, 29, section, {size: 10, bold: true, color: NAVY, align: 'right'});
   if (sub) pg.text(pg.w - PM, 45, sub, {size: 8.5, color: GREY, align: 'right'});
   pg.rect(PM, 58, pg.w - 2 * PM, 1.6, NAVY);
@@ -3454,7 +3472,7 @@ function pdfCalendarPages(from, to, opt) {
         const first = +d.slice(8) === 1 || (r === 0 && i === 0 && s === 0);
         if (+d.slice(8) === 1) { const lbl = `${MONTH_NAMES[+d.slice(5, 7) - 1].toUpperCase()} 1`; const lw = tw(lbl, 7, true) + 6; pg.rect(x + 2, y + 1.6, lw, 9.4, NAVY); pg.text(x + 5, y + 8.6, lbl, {size: 7, bold: true, color: [255, 255, 255]}); }
         else pg.text(x + 3.5, y + 8.5, first ? `${MON[+d.slice(5, 7) - 1]} ${+d.slice(8)}` : String(+d.slice(8)), {size: 7.5, bold: true, color: outside ? GREY : INK});
-        const lab = dayLabel(d); if (lab) pg.text(x + cw - 3, y + 8.3, lab, {size: 6.3, bold: true, color: isLive(d) ? [198, 47, 47] : GREY, align: 'right', w: cw - 30});
+        const lab = dayLabel(d); if (lab) pdfRaw(() => pg.text(x + cw - 3, y + 8.3, lab, {size: 6.3, bold: true, color: isLive(d) ? [198, 47, 47] : GREY, align: 'right', w: cw - 30}));
         let yy = y + 11;
         const ml = outside ? '' : moundLine(day).split('\n').join(' · '); let chipW = 0;
         if (day && day.type && !outside) { const [bg, fg] = TYPE_COLORS[day.type] || ['#eaeeea', '#17201d']; chipW = pg.chip(x + 3, yy, day.type, hexRgb(bg), hexRgb(fg), 6.3, cw - 6); }
@@ -3464,8 +3482,8 @@ function pdfCalendarPages(from, to, opt) {
           if (mt && yy + 7 <= y + rh) { pg.text(x + 3.5, yy + 6, `Mode ${mt}`, {size: 5.9, bold: true, color: [176, 112, 16], w: cw - 7}); yy += 8; } }
         const tn = opt.notes ? teamNote(d) : '', pn = opt.notes && day && !outside ? (day.note || '') : '';
         if ((tn || pn) && yy + 7 <= y + rh) { let nx = x + 3; const room = () => x + cw - 3 - nx;
-          if (tn) { nx += pg.pin(nx, yy, 0.95) + 1; const s = fit(tn, 5.9, true, pn ? Math.min(room(), (cw - 10) * 0.55) : room()); nx += pg.text(nx, yy + 5.8, s, {size: 5.9, bold: true, color: NAVY}) + 4; }
-          if (pn && room() > 16) pg.noteBub(nx, yy - 0.4, pn, 5.9, room()); }
+          if (tn) { nx += pg.pin(nx, yy, 0.95) + 1; pdfRaw(() => { const s = fit(tn, 5.9, true, pn ? Math.min(room(), (cw - 10) * 0.55) : room()); nx += pg.text(nx, yy + 5.8, s, {size: 5.9, bold: true, color: NAVY}) + 4; }); }
+          if (pn && room() > 16) pdfRaw(() => pg.noteBub(nx, yy - 0.4, pn, 5.9, room())); }
         const k = KEY_DATES.get(d); if (k) pg.rect(x + 1, y + 1, cw - 2, rh - 2, null, [242, 194, 0], 1.6, k.style === 'dashed' ? [3, 2] : null);
       }
     });
@@ -3525,7 +3543,7 @@ function pdfWeekPages(from, to, opt) {
       const x = X + i * cw, day = B.draft[d], outside = d < from || d > to; let yy = y0;
       if (outside) pg.rect(x, y0, cw, h - 15 - 2, [248, 249, 247]);
       pg.rect(x, yy, cw, 12, SOFT); pg.text(x + 4, yy + 8.5, short(d), {size: 8, bold: true}); pg.text(x + cw - 4, yy + 8.5, DOW[dow(d)], {size: 8, bold: true, color: GREY, align: 'right'});
-      const lab = dayLabel(d); if (lab) pg.text(x + cw / 2, yy + 8.3, lab, {size: 6.3, bold: true, color: isLive(d) ? [198, 47, 47] : GREY, align: 'center', w: cw - 60});
+      const lab = dayLabel(d); if (lab) pdfRaw(() => pg.text(x + cw / 2, yy + 8.3, lab, {size: 6.3, bold: true, color: isLive(d) ? [198, 47, 47] : GREY, align: 'center', w: cw - 60}));
       yy += 14;
       if (day && day.type && !outside) { const [bg, fg] = TYPE_COLORS[day.type] || ['#eaeeea', '#17201d']; pg.chip(x + 4, yy, day.type, hexRgb(bg), hexRgb(fg), 6.6, cw - 8); }
       const k = KEY_DATES.get(d); if (k) pg.text(x + cw - 4, yy + 7.5, '★', {size: 7, color: [200, 160, 0], align: 'right'});
@@ -3534,8 +3552,8 @@ function pdfWeekPages(from, to, opt) {
       if (p || (day && day.items.length && !outside)) pg.text(x + 4, yy, `WL units ${fmt(p)}`, {size: 6.6, bold: true}); if (p && rr && rr.ac !== null && rr.ac !== undefined) { const bad = rr.ready && (rr.ac > rhi || rr.ac < rlo); pg.text(x + cw - 4, yy, `ACWR ${fmt(rr.ac, 2)}`, {size: 6.6, bold: true, color: bad ? (rr.ac > rhi ? [163, 50, 42] : [154, 91, 6]) : INK, align: 'right'}); }
       yy += 4;
       if (mtH) { const mt = outside ? '' : mtTxt(d); if (mt) { const iw = pg.target(x + 6.6, yy + 3.6, 2.6); pg.text(x + 4 + iw, yy + 5.5, mt, {size: 6.2, bold: true, color: [176, 112, 16], w: cw - 8 - iw}); } yy += mtH; }
-      if (opt.notes && !outside) { const tn = teamNote(d); if (tn) { const iw = pg.pin(x + 3, yy, 0.95); pg.text(x + 4 + iw, yy + 5.7, tn, {size: 6, bold: true, color: NAVY, w: cw - 8 - iw}); yy += 8.5; }
-        if (day && day.note) { pg.noteBub(x + 3, yy - 0.4, day.note, 6, cw - 6); yy += 9; } }
+      if (opt.notes && !outside) { const tn = teamNote(d); if (tn) { const iw = pg.pin(x + 3, yy, 0.95); pdfRaw(() => pg.text(x + 4 + iw, yy + 5.7, tn, {size: 6, bold: true, color: NAVY, w: cw - 8 - iw})); yy += 8.5; }
+        if (day && day.note) { pdfRaw(() => pg.noteBub(x + 3, yy - 0.4, day.note, 6, cw - 6)); yy += 9; } }
       yy = y0 + 33 + 4 + notesH + mtH;
       pg.line(x + 3, yy + 2, x + cw - 3, yy + 2, LINE, 0.4);
       const cU = x + cw - 3, cI = cU - 19, cR = cI - 11, cA = x + 6;
@@ -3577,7 +3595,7 @@ function openPrintDialog() {
   const m = document.createElement('div'); m.id = 'printmodal'; m.className = 'modal-back';
   const ck = (k, lab, hint) => `<label class="pkopt" style="align-items:flex-start"><input type="checkbox" data-pp="${k}" ${P[k] ? 'checked' : ''} style="margin-top:3px"><span><b>${lab}</b><br><span class="muted" style="font-size:12px">${hint}</span></span></label>`;
   m.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="printmodal-t"><h3 id="printmodal-t">Print / save as PDF</h3><p class="muted" style="font-size:12.5px">${esc(PITCHER_NAME)} · ${esc(curVersion().label.split(' · ')[0])}${B.dirty ? ' + unsaved changes' : ''}</p>
-    <div style="display:flex;flex-direction:column;gap:8px;margin:6px 0 10px">${ck('calendar', 'Calendar', 'The whole date range on one page: day type, mound work, games and team notes')}${ck('chart', 'Projected daily workload chart', 'Daily units with ACWR, one page')}${ck('weeks', 'Week by week', 'Two weeks per page, every throw for each day')}${ck('notes', 'Include notes', 'Day notes and team notes')}${ck('velo', 'Velocity targets', AVG_FB === null ? 'No average fastball set for this pitcher yet' : `Target mph next to each throw on the week pages (average fastball ${AVG_FB.toFixed(1)})`)}</div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin:6px 0 10px">${ck('es', 'Spanish (Español)', 'The whole PDF in Spanish, for the player. Your notes print as you wrote them.')}${ck('calendar', 'Calendar', 'The whole date range on one page: day type, mound work, games and team notes')}${ck('chart', 'Projected daily workload chart', 'Daily units with ACWR, one page')}${ck('weeks', 'Week by week', 'Two weeks per page, every throw for each day')}${ck('notes', 'Include notes', 'Day notes and team notes')}${ck('velo', 'Velocity targets', AVG_FB === null ? 'No average fastball set for this pitcher yet' : `Target mph next to each throw on the week pages (average fastball ${AVG_FB.toFixed(1)})`)}</div>
     <div class="maxrow" style="gap:10px;flex-wrap:wrap"><label class="field"><span>From</span><input type="date" id="pp-from" value="${f0}"></label><label class="field"><span>To</span><input type="date" id="pp-to" value="${t0}"></label></div>
     <div class="modal-btns" style="margin-top:12px"><button type="button" class="primary" data-a="make">Create PDF</button><button type="button" class="ghost" data-a="x">Cancel</button></div><div class="modal-st muted"></div></div>`;
   document.body.appendChild(m);
@@ -3589,8 +3607,8 @@ function openPrintDialog() {
     if (!from || !to || from > to) { st.textContent = 'Pick a From date on or before the To date.'; return; }
     if (!P.calendar && !P.chart && !P.weeks) { st.textContent = 'Tick at least one of Calendar, Chart or Week by week.'; return; }
     st.textContent = 'Building the PDF…';
-    let out; try { out = buildPlanPdf({...P, from, to}); } catch (er) { console.error(er); st.textContent = 'Something went wrong building the PDF.'; return; }
-    const fname = `${PITCHER_NAME} - Workload Plan v${out.v.n} - ${TODAY}.pdf`.replace(/[\\/:*?"<>|]+/g, '-');
+    let out; try { PDF_ES = !!P.es; out = buildPlanPdf({...P, from, to}); } catch (er) { console.error(er); st.textContent = 'Something went wrong building the PDF.'; return; } finally { PDF_ES = false; }
+    const fname = `${PITCHER_NAME} - ${P.es ? 'Plan de carga' : 'Workload Plan'} v${out.v.n} - ${TODAY}.pdf`.replace(/[\\/:*?"<>|]+/g, '-');
     let dl = null; try { dl = window.claude?.use ? await window.claude.use('downloads') : null; } catch (er) { dl = null; }
     if (dl) { try { await dl.save({filename: fname, data: new Blob([out.bytes], {type: 'application/pdf'})}); st.textContent = `Saved ${fname} (${out.pages} pages). Open it to print.`; return; } catch (er) { if (er && er.code === 'declined') { st.textContent = 'Download cancelled.'; return; } } }
     try { const a2 = document.createElement('a'); a2.href = URL.createObjectURL(new Blob([out.bytes], {type: 'application/pdf'})); a2.download = fname; document.body.appendChild(a2); a2.click(); a2.remove(); st.textContent = `Saved ${fname} (${out.pages} pages).`; }
@@ -3725,7 +3743,7 @@ function pvReportForm(d, day) {
 function pvMonthHTML() {
   const m = PV.month || (PV.month = (PV.date || pvToday()).slice(0, 7));
   const first = m + '-01'; const ws = weekStart(first); const lastD = addDays(shiftMonth(m, 1) + '-01', -1);
-  let h = DOW.map(x => `<div class="pm-hd">${x.slice(0, 1)}</div>`).join('');
+  let h = DOW.map((x, i) => `<div class="pm-hd">${LANG === 'es' ? ES_DOW1[i] : x.slice(0, 1)}</div>`).join('');
   for (let d = ws; d <= lastD || dow(d) !== 0; d = addDays(d, 1)) {
     const day = B.draft[d]; const act = hasActual(d) ? actualWL(d) : null; const rp = selfReports.has(d);
     h += `<button type="button"${kdTitle(d)} class="pm-cell ${kdClass(d)} ${d.slice(0, 7) !== m ? 'out' : ''} ${d === pvToday() ? 'today' : ''}" data-pvd="${d}"><span class="pm-dn">${+d.slice(8)}</span>${day ? `<span class="pm-t ${typeClass(day.type)}">${esc(TYPE_ABBR[day.type] || day.type)}</span>` : ''}${day && day.note ? '<span class="pm-note"></span>' : ''}${teamNote(d) ? '<span class="pm-tnote"></span>' : ''}<span class="pm-wl">${dayPlanWL(day) ? kfmt(dayPlanWL(day)) : ''}</span>${act !== null ? `<span class="pm-act">${rp && !DEVICE_DATES.has(d) ? '✓ ' : ''}${kfmt(act)}</span>` : ''}</button>`;
@@ -3797,7 +3815,7 @@ function renderPlayerInner() {
     ${missed.length && !PV.reporting ? `<div class="pv-card pv-missed"><b>⚠ ${missed.length} day${missed.length === 1 ? '' : 's'} not logged yet</b><div class="chiprow">${missed.slice(0, 8).map(x => `<button type="button" class="chip-opt pv-log" data-pvlog="${x}">${DOW[dow(x)]} ${nice(x)}</button>`).join('')}</div></div>` : ''}
     <div class="pv-nav"><button type="button" id="pv-prev" aria-label="Previous day">‹</button><div class="pv-date"><div class="pv-dow">${today ? 'Today' : DOW[dow(d)]}</div><div class="pv-dd">${DOW[dow(d)]} ${nice(d)}</div></div><button type="button" id="pv-next" aria-label="Next day">›</button></div>
     ${today ? '' : '<div style="text-align:center;margin:-4px 0 10px"><button type="button" class="ghost" id="pv-today">Back to today</button></div>'}
-    <div class="pv-strip">${week.map(x => { const dd = B.draft[x]; return `<button type="button" class="pv-sd ${x === d ? 'on' : ''}" data-pv="${x}"><span>${DOW[dow(x)].slice(0, 1)}</span><b>${+x.slice(8)}</b><i class="${dd ? typeClass(dd.type) : ''}">${dd ? esc(TYPE_ABBR[dd.type] || dd.type) : ''}</i></button>`; }).join('')}</div>
+    <div class="pv-strip">${week.map(x => { const dd = B.draft[x]; return `<button type="button" class="pv-sd ${x === d ? 'on' : ''}" data-pv="${x}"><span>${dowL(x)}</span><b>${+x.slice(8)}</b><i class="${dd ? typeClass(dd.type) : ''}">${dd ? esc(TYPE_ABBR[dd.type] || dd.type) : ''}</i></button>`; }).join('')}</div>
     <div class="pv-card">
       <div class="pv-head"><span class="pv-type ${day ? typeClass(day.type) : ''}">${esc(day ? (day.type || 'Planned') : 'Nothing planned')}</span>${lab ? `<span class="pv-opp">${esc(lab)}${dayTime(d) ? ` · ${esc(dayTime(d))}` : ''}</span>` : ''}</div>
       ${stats}
@@ -4111,7 +4129,176 @@ try { const bm = localStorage.getItem('wl-bmode'); if (bm === 'week' || bm === '
 if (LIVE_SITE) { document.querySelector('nav.tabs a[data-view="checks"]').remove(); document.getElementById('view-checks').innerHTML = ''; }
 else if (IS_TEST) { document.getElementById('view-checks').innerHTML = '<div class="panel"><p class="note">Checks compare the rebuild with Will\'s Google Sheet, so they only apply to Will.</p></div>'; } else renderChecks();
 if (!DATA_OK) { const a = document.querySelector('nav.tabs a[data-view="data"]'); if (a) a.remove(); document.getElementById('view-data').innerHTML = ''; }
-setupExplore(); setupPitchTable(); setupMode(); applyRole(); setupBuilder(); setMode(S.b.mode); route();
+/* ---------- Español: the player's screen (and, for coaches, a Spanish PDF) ----------
+   The app is written in English. In Spanish, what the player sees is translated as it is drawn:
+   whole phrases first, then single words, dates and numbers. Coach-written notes stay as written. */
+let LANG = (() => { try { const s = localStorage.getItem('pw-lang'); if (s === 'es' || s === 'en') return s; } catch (e) {} return 'en'; })();
+const LANG_CHOSEN = (() => { try { return !!localStorage.getItem('pw-lang'); } catch (e) { return true; } })();
+const ES_DOW = {Sun: 'Dom', Mon: 'Lun', Tue: 'Mar', Wed: 'Mié', Thu: 'Jue', Fri: 'Vie', Sat: 'Sáb'};
+const ES_DOW1 = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
+const ES_MON = {Jan: 'ene', Feb: 'feb', Mar: 'mar', Apr: 'abr', May: 'may', Jun: 'jun', Jul: 'jul', Aug: 'ago', Sep: 'sep', Oct: 'oct', Nov: 'nov', Dec: 'dic'};
+const ES_MONTH = {January: 'Enero', February: 'Febrero', March: 'Marzo', April: 'Abril', May: 'Mayo', June: 'Junio', July: 'Julio', August: 'Agosto', September: 'Septiembre', October: 'Octubre', November: 'Noviembre', December: 'Diciembre'};
+const dowL = x => LANG === 'es' ? ES_DOW1[dow(x)] : DOW[dow(x)].slice(0, 1);
+/* [English, Español]. Longer phrases win over the words inside them. */
+const ES_PHRASES = [
+  // the page around the plan
+  ['Your throwing program', 'Tu programa de lanzamiento'], ['Sign out', 'Cerrar sesión'],
+  ['Preview of what a pitcher sees on their phone. Pitchers only see their own days and never the coach\'s planning tools or calculation details.', 'Vista previa de lo que ve un lanzador en su teléfono. Los lanzadores solo ven sus propios días, nunca las herramientas de planificación del coach ni los cálculos.'],
+  // day screen
+  ['Day', 'Día'], ['Calendar', 'Calendario'], ['Today', 'Hoy'], ['Back to today', 'Volver a hoy'], ['Previous day', 'Día anterior'], ['Next day', 'Día siguiente'], ['Previous month', 'Mes anterior'], ['Next month', 'Mes siguiente'],
+  ['Nothing planned', 'Nada planificado'], ['No throwing planned. Rest up.', 'No hay tiros planificados. Descansa.'],
+  ['Projected workload', 'Carga proyectada'], ['Planned workload', 'Carga planificada'], ['Actual workload', 'Carga real'], ['Projected ACWR', 'ACWR proyectado'],
+  ['Yesterday, actual', 'Ayer, real'], ['Day before, actual', 'Día anterior, real'], ['not logged', 'sin registrar'],
+  ['Plyo warmup, 60 mph and below', 'Calentamiento plyo, 60 mph o menos'], ['Plyo warmup, above 60 mph', 'Calentamiento plyo, más de 60 mph'], ['All other throws', 'Todos los demás tiros'], ['Total throws', 'Total de tiros'],
+  ['⚠ Warmup count to be set by your coach', '⚠ Tu coach definirá la cantidad de calentamiento'],
+  ['Mode target', 'Velocidad objetivo (moda)'], ['Mode targets', 'Velocidades objetivo (moda)'],
+  ['catch-play throws', 'tiros de catch'], ['fastballs', 'rectas'],
+  ['Velocity ranges', 'Rangos de velocidad'], ['from your average fastball,', 'según tu recta promedio,'], ['Catch play & mound', 'Catch y montículo'], ['Catch play &amp; mound', 'Catch y montículo'], ['Plyo balls · high intensity', 'Pelotas plyo · alta intensidad'],
+  ['Velocity targets', 'Velocidades objetivo'], ["Your coach hasn't set your velocity targets yet.", 'Tu coach todavía no ha puesto tus velocidades objetivo.'],
+  ['You logged no throwing', 'Registraste que no lanzaste'], ['You can report this day once it happens.', 'Podrás reportar este día cuando llegue.'], ['No report yet for this day.', 'Todavía no hay reporte para este día.'],
+  ['Measured by radar/Trackman:', 'Medido por radar/Trackman:'], ['Edit my report', 'Editar mi reporte'], ["Log today's throwing", 'Registrar mis tiros de hoy'], ['Log this day', 'Registrar este día'],
+  ['Top number: planned units. Bottom: actual (✓ = your report). Tap a day to open it.', 'Número de arriba: unidades planificadas. Abajo: real (✓ = tu reporte). Toca un día para abrirlo.'],
+  // report form
+  ['How do you feel?', '¿Cómo te sientes?'], ['Sleep last night', 'Sueño anoche'], ['Sleep quality', 'Calidad del sueño'], ['Anything else?', '¿Algo más?'], ['(optional)', '(opcional)'],
+  ['How you feel, anything bothering you…', 'Cómo te sientes, algo que te moleste…'],
+  ['Upper body (not the throwing arm)', 'Tren superior (no el brazo de lanzar)'], ['Upper body', 'Tren superior'], ['Lower body', 'Tren inferior'], ['Elbow', 'Codo'], ['Shoulder', 'Hombro'], ['Sleep', 'Sueño'],
+  ['Very poor', 'Muy mal'], ['Poor', 'Mal'], ['Pain', 'Dolor'], ['Sore', 'Adolorido'], ['Tight / OK', 'Tenso / OK'], ['Good', 'Bien'], ['Great', 'Excelente'],
+  ['What did you actually throw?', '¿Qué lanzaste realmente?'], ['Filled in from your plan. Change anything that was different, then send it.', 'Ya está lleno con tu plan. Cambia lo que haya sido diferente y luego envíalo.'],
+  ["I didn't throw this day", 'No lancé este día'], ['Effort levels: what the intensity numbers mean', 'Niveles de esfuerzo: qué significa cada número de intensidad'], ['Effort level', 'Nivel de esfuerzo'],
+  ['+ Add something not in the plan…', '+ Agregar algo que no estaba en el plan…'], ['Add something not in the plan', 'Agregar algo que no estaba en el plan'], ['Send report', 'Enviar reporte'], ['Cancel', 'Cancelar'],
+  ['One less', 'Uno menos'], ['One more', 'Uno más'], ['Nothing was planned.', 'No había nada planificado.'],
+  // charts on the player screen
+  ['Projected daily workload', 'Carga diaria proyectada'], ['Actual daily workload', 'Carga diaria real'], ["Your whole plan: what you've done so far, then what's planned (striped).", 'Todo tu plan: lo que has hecho hasta ahora y luego lo planificado (rayado).'],
+  ["What you've actually thrown. Striped days are your own reports.", 'Lo que realmente has lanzado. Los días rayados son tus propios reportes.'],
+  ['Velocity mode vs. target', 'Moda de velocidad vs. objetivo'], ['Throw type', 'Tipo de tiro'], ['Day timeline', 'Línea de tiempo del día'], ['start, end and rest between activities', 'inicio, fin y descanso entre actividades'],
+  ['Pitch / main throw', 'Lanzamiento / tiro principal'], ['Warm-up', 'Calentamiento'],
+  ['Workload units', 'Unidades de carga'], ['workload units', 'unidades de carga'], ['WL units', 'Unid. de carga'], ['units', 'unidades'],
+  ['in range', 'en rango'], ['Planned', 'Planificado'], ['Actual', 'Real'], ['actual', 'real'], ['Projected', 'Proyectado'],
+  ['Key', 'Leyenda'], ['Throws', 'Tiros'], ['Throw', 'Tiro'], ['Detail', 'Detalle'], ['Ups', 'Tandas'], ['Int', 'Int.'],
+  // throw types, details and balls
+  ['Game warmup (between innings)', 'Calentamiento de juego (entre entradas)'], ['Game bullpen warmup', 'Calentamiento de bullpen de juego'], ['Moundwork warmup', 'Calentamiento de montículo'], ['Plyo high intensity', 'Plyo de alta intensidad'],
+  ['Plyo warmup', 'Calentamiento plyo'], ['Plyo high', 'Plyo alta'], ['Mound warmup', 'Calent. de montículo'], ['Bullpen warmup', 'Calent. de bullpen'], ['Game warmup', 'Calent. de juego'], ['Game bullpen', 'Bullpen de juego'], ['Game pitches', 'Lanzamientos de juego'],
+  ['Catch play', 'Catch'], ['Moundwork', 'Trabajo de montículo'], ['Mound', 'Montículo'],
+  ['Warmup, 0–60 ft', 'Calentamiento, 0–60 pies'], ['Warmup, 0-60 ft', 'Calentamiento, 0-60 pies'], ['Loosening, 60–90 ft', 'Soltura, 60–90 pies'], ['Loosening, 60-90 ft', 'Soltura, 60-90 pies'],
+  ['Ramp-up, 90–120 ft', 'Progresión, 90–120 pies'], ['Ramp-up, 90-120 ft', 'Progresión, 90-120 pies'], ['Long toss, 120–300 ft', 'Long toss, 120–300 pies'], ['Long toss, 120-300 ft', 'Long toss, 120-300 pies'], ['Long toss 120–300 ft', 'Long toss 120–300 pies'],
+  ['Flatground', 'Terreno plano'], ['Loosening', 'Soltura'], ['Ramp-up', 'Progresión'], ['Pre-game/in-game ups', 'Tandas antes/durante el juego'], ['Warmup', 'Calentamiento'],
+  ['Blue plyo ball', 'Pelota plyo azul'], ['Red plyo ball', 'Pelota plyo roja'], ['Yellow plyo ball', 'Pelota plyo amarilla'], ['Gray plyo ball', 'Pelota plyo gris'], ['Plyo ball', 'Pelota plyo'],
+  ['Dark green', 'Verde oscuro'], ['Black', 'Negra'], ['Pink', 'Rosada'], ['Green', 'Verde'], ['Maroon', 'Granate'], ['Blue', 'Azul'], ['Orange', 'Naranja'], ['Purple', 'Morada'], ['Red', 'Roja'], ['Yellow', 'Amarilla'], ['Gray', 'Gris'],
+  ['Intensity', 'Intensidad'], ['Below 60 mph effort', 'Esfuerzo por debajo de 60 mph'], ['Lobbing the ball', 'Tiro suave, por arriba'], ['Light intensity', 'Intensidad ligera'], ['Medium intensity, 65–75%', 'Intensidad media, 65–75%'], ['80–85%, side type intensity', '80–85%, intensidad de bullpen'], ['100%, game speed', '100%, velocidad de juego'],
+  // day types (and their short labels)
+  ['Plyo Recovery', 'Recuperación con plyo'], ['Low Moderate', 'Moderado bajo'], ['Moderate-High', 'Moderado alto'], ['Rehab Game', 'Juego de rehabilitación'], ['Recovery', 'Recuperación'], ['Moderate', 'Moderado'], ['High', 'Alto'], ['Off', 'Descanso'], ['Game', 'Juego'], ['Side', 'Bullpen'],
+  ['OFF', 'DESC'], ['L-MOD', 'M-BAJO'], ['M-HI', 'M-ALTO'], ['HIGH', 'ALTO'], ['SIDE', 'BULL'], ['GAME', 'JUEGO'],
+  ['Throw timeline for', 'Línea de tiempo de tiros del'], ['start', 'inicio'], ['end', 'fin'], ['% of max velo', '% de la velocidad máx.'],
+  ['Activity', 'Actividad'], ['Time', 'Hora'], ['Rest', 'Descanso'], ['Plyo times', 'Horas de plyo'], ['Clear the start time and save to remove.', 'Borra la hora de inicio y guarda para quitarla.'],
+  ['Rest = time from the last throw of one activity to the first throw of the next.', 'Descanso = tiempo desde el último tiro de una actividad hasta el primer tiro de la siguiente.'],
+  ['Daily workload by throw type, with ACWR on the right axis', 'Carga diaria por tipo de tiro, con el ACWR en el eje derecho'], ['Velocity mode and target by day', 'Moda de velocidad y objetivo por día'],
+  ['Chronic workload (EWMA 28):', 'Carga crónica (EWMA 28):'], ['Acute workload (EWMA 9):', 'Carga aguda (EWMA 9):'], ['mode target', 'velocidad objetivo (moda)'], ['intensity', 'intensidad'],
+  ['avg', 'prom.'], ['top', 'máx.'], ['mode', 'moda'], ['Mode', 'Moda'], ['Average', 'Promedio'], ['Target', 'Objetivo'], ['on target', 'en el objetivo'], ['Not logged', 'Sin registrar'], ['No throws in the selected types', 'No hay tiros en los tipos seleccionados'],
+  ['Self-reported', 'Autorreportado'], ['moundwork', 'trabajo de montículo'], ['game bullpen', 'bullpen de juego'], ['catch play', 'catch'], ['game', 'juego'], ['live bp', 'Live BP'],
+  ['above', 'por encima'], ['below', 'por debajo'],
+  // the PDF
+  ['NEW YORK YANKEES - WORKLOAD PLAN', 'NEW YORK YANKEES - PLAN DE CARGA'], ['WK', 'SEM'], ['wk', 'sem'], ['SUN', 'DOM'], ['MON', 'LUN'], ['TUE', 'MAR'], ['WED', 'MIÉ'], ['THU', 'JUE'], ['FRI', 'VIE'], ['SAT', 'SÁB'],
+  ['Key date, not confirmed', 'Fecha clave, sin confirmar'], ['Key date', 'Fecha clave'], ['Team note (schedule sheet)', 'Nota del equipo (hoja del calendario)'], ['Team note', 'Nota del equipo'], ['Pitcher note', 'Nota del lanzador'], ['Note', 'Nota'],
+  ['= mound work: 1 up, 15 pitches', '= trabajo de montículo: 1 tanda, 15 lanzamientos'], ['ACTIVITY · MPH', 'ACTIVIDAD · MPH'], ['ACTIVITY', 'ACTIVIDAD'], ['WORKLOAD UNITS', 'UNIDADES DE CARGA'], ['UNITS', 'UNIDADES'],
+  ['ACWR before 28 days of throwing (no alerts yet)', 'ACWR antes de 28 días lanzando (todavía sin alertas)'],
+  ['Daily workload units: actual to date, then the plan (lighter). ACWR = 9-day ÷ 28-day EWMA, right axis.', 'Unidades de carga diarias: lo real hasta hoy y luego el plan (más claro). ACWR = EWMA de 9 días ÷ 28 días, eje derecho.'],
+  ['Game or Live BP day', 'Día de juego o Live BP'], ['ACWR range', 'Rango ACWR'], ['Mound T&F', 'Montículo T&F'], ['Planned (lighter)', 'Planificado (más claro)'], ['Week by week', 'Semana por semana'], ['(after 28 days of throwing).', '(después de 28 días lanzando).'],
+  ['workload units this week', 'unidades de carga esta semana'], ['+ unsaved changes', '+ cambios sin guardar'], ['Downloaded', 'Descargado'], ['saved', 'guardado'], ['Other', 'Otros'],
+  ...Object.entries(ES_MONTH).map(([k, v]) => [k.toUpperCase(), v.toUpperCase()]),
+  // small words last
+  ['pitches', 'lanzamientos'], ['throws', 'tiros'], ['per inning', 'por entrada'], ['per up', 'por tanda'], ['inn', 'ent.'], ['ups', 'tandas'], ['up', 'tanda'], ['Pitches', 'Lanzamientos'], ['days', 'días'], ['day', 'día'],
+  ...Object.entries(ES_MONTH), ...Object.entries(ES_DOW),
+];
+const ES_RULES = [
+  [/\b(?:(Sun|Mon|Tue|Wed|Thu|Fri|Sat) )?(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2})(?:, (\d{4}))?\b/g, (m, w, mo, d, yr) => `${w ? ES_DOW[w] + ' ' : ''}${d} ${ES_MON[mo]}${yr ? ' ' + yr : ''}`],
+  [/\bACWR (above|below) ([\d.]+) on (\d+) days?\b/g, (m, w, v, n) => `ACWR ${w === 'above' ? 'por encima de' : 'por debajo de'} ${v} en ${n} día${n === '1' ? '' : 's'}`],
+  [/\bACWR within ([\d.]+)–([\d.]+) on every day in this range\b/g, (m, a, b) => `ACWR entre ${a} y ${b} todos los días de este rango`],
+  [/\b(\d+) days with readings\b/g, (m, n) => `${n} días con lecturas`],
+  [/\b(\d+)-day window \((chronic|acute)\)/g, (m, n, k) => `ventana de ${n} días (${k === 'chronic' ? 'crónica' : 'aguda'})`],
+  [/\bACWR above: light up to ([\d.]+), dark beyond/g, (m, v) => `ACWR por encima: claro hasta ${v}, oscuro más allá`],
+  [/\bACWR below: light down to ([\d.]+), dark beyond/g, (m, v) => `ACWR por debajo: claro hasta ${v}, oscuro más allá`],
+  [/([\d.]+) \/ ([\d.]+) guides\b/g, (m, a, b) => `guías ${a} / ${b}`],
+  [/\bProgram version (\d+)/g, (m, n) => `Versión del programa ${n}`], [/\bPage (\d+) of (\d+)/g, (m, a, b) => `Página ${a} de ${b}`], [/\bWeek (\d+)/g, (m, n) => `Semana ${n}`],
+  [/\bPlyo WU to 60: (\d+) · over 60: (\d+) · Other (\d+)/g, (m, a, b, c) => `Plyo calent. hasta 60: ${a} · más de 60: ${b} · Otros ${c}`],
+  [/\b(above|below) (\d)/g, (m, w, n) => `${w === 'above' ? 'por encima de' : 'por debajo de'} ${n}`],
+  [/\((\d+) of (\d+) /g, (m, a, b) => `(${a} de ${b} `],
+  [/\bestimate: under 28 days of throwing\b/g, () => 'estimado: menos de 28 días lanzando'],
+  [/\b(\d+) days? not logged yet\b/g, (m, n) => `${n} día${n === '1' ? '' : 's'} sin registrar`],
+  [/\bYou reported (\d+) throws\b/g, (m, n) => `Reportaste ${n} tiros`],
+  [/\bMost of your (.+?) (?:in (.+?) )?today should land here\./g, (m, who, where) => `La mayoría de tus ${trPhr(who)}${where ? ' en ' + trPhr(where).toLowerCase() : ''} de hoy deben quedar aquí.`],
+  [/\bACWR = acute ([\d,.]+) ÷ chronic ([\d,.]+) \(9-day ÷ 28-day EWMA\)/g, (m, a, c) => `ACWR = agudo ${a} ÷ crónico ${c} (EWMA de 9 días ÷ 28 días)`],
+];
+const ES_MAP = new Map(ES_PHRASES); let ES_RE = null;
+/* the PDF has narrow columns: shorter words there */
+const ES_PDF = new Map([['Moundwork', 'Montículo'], ['Moundwork warmup', 'Calent. montículo'], ['Mound warmup', 'Calent. mont.'], ['Bullpen warmup', 'Calent. bullpen'], ['Game warmup', 'Calent. juego'], ['Game bullpen', 'Bullpen juego'], ['Plyo warmup', 'Calent. plyo'],
+  ['Planned (lighter)', 'Plan (claro)'], ['WORKLOAD UNITS', 'UNID. DE CARGA'], ['UNITS', 'UNID.'], ['WL units', 'Unid.'], ['Plyo high', 'Plyo alta'], ['Game or Live BP day', 'Juego o Live BP']]);
+let ES_REP = null;
+const ES_OUT = new Set(); // text that is already Spanish is left alone
+let ES_DRILLS = -1;
+function trPhr(s) {
+  if (PDF_ES) { trPhr0(''); if (!ES_REP) { const all = new Map([...ES_MAP, ...ES_PDF]); ES_REP = [new RegExp('(?<![A-Za-zÀ-ÿ])(' + [...all.keys()].sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![A-Za-zÀ-ÿ])', 'g'), all]; } return s.replace(ES_REP[0], k => ES_REP[1].get(k)); }
+  return trPhr0(s);
+}
+function trPhr0(s) {
+  if (ES_DRILLS !== PLYO_DRILLS.length) { ES_DRILLS = PLYO_DRILLS.length; ES_RE = null; ES_REP = null; PLYO_DRILLS.forEach(n => { if (!ES_MAP.has(n)) ES_MAP.set(n, n); }); } /* drill names stay as they are */
+  if (!ES_RE) ES_RE = new RegExp('(?<![A-Za-zÀ-ÿ])(' + [...ES_MAP.keys()].sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![A-Za-zÀ-ÿ])', 'g');
+  return s.replace(ES_RE, k => ES_MAP.get(k));
+}
+const ES_MEMO = new Map();
+function trES(s) {
+  if (!s || !/[A-Za-z]/.test(s) || ES_OUT.has(s)) return s;
+  const mk = (PDF_ES ? 'P|' : '') + s; let o = ES_MEMO.get(mk); if (o !== undefined) return o;
+  o = s; for (const [re, fn] of ES_RULES) o = o.replace(re, fn);
+  o = trPhr(o).replace(/(\d) ft\b/g, '$1 pies');
+  if (ES_MEMO.size > 20000) ES_MEMO.clear(); ES_MEMO.set(mk, o); ES_OUT.add(o); return o;
+}
+const trHTML = h => String(h).split(/(<[^>]+>)/).map(p => p.startsWith('<') ? p : trES(p)).join('');
+/* translate a part of the page in place, remembering the English so it can be put back */
+const ES_DONE = new Set();
+const ES_ATTRS = ['data-tip', 'title', 'aria-label', 'placeholder'];
+function trTree(root) {
+  if (LANG !== 'es' || !root) return;
+  const skip = n => n.parentElement && n.parentElement.closest('.pv-note, .pv-tnote, .pv-opp, .pv-feelsum .muted, textarea, script, style, .no-tr');
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = root.nodeType === 3 ? root : w.nextNode(); n; n = w.nextNode()) {
+    if (n.__es === n.nodeValue || skip(n)) continue;
+    const v = trES(n.nodeValue); if (v !== n.nodeValue) { n.__en = n.nodeValue; n.nodeValue = v; n.__es = v; ES_DONE.add(new WeakRef(n)); }
+  }
+  const els = root.nodeType === 1 ? [root, ...root.querySelectorAll('[data-tip], [title], [aria-label], [placeholder], option')] : [];
+  for (const el of els) for (const a of ES_ATTRS) { const v0 = el.getAttribute && el.getAttribute(a); if (!v0 || (el.__esA && el.__esA[a] === v0)) continue;
+    const v = a === 'data-tip' ? trHTML(v0) : trES(v0); if (v !== v0) { (el.__enA = el.__enA || {})[a] = v0; (el.__esA = el.__esA || {})[a] = v; el.setAttribute(a, v); ES_DONE.add(new WeakRef(el)); } }
+}
+function untrAll() { for (const r of ES_DONE) { const n = r.deref(); if (!n) continue; if (n.nodeType === 3 && n.__en !== undefined && n.nodeValue === n.__es) n.nodeValue = n.__en; if (n.__enA) for (const a in n.__enA) if (n.getAttribute(a) === n.__esA[a]) n.setAttribute(a, n.__enA[a]); delete n.__es; delete n.__esA; } ES_DONE.clear(); }
+const trScopes = () => [document.getElementById('view-player'), LIVE_PLAYER ? document.querySelector('.pw-userbar') : null, LIVE_PLAYER ? document.getElementById('eyebrow') : null, document.getElementById('tip'), document.getElementById('lang-bar')].filter(Boolean);
+let trQueued = false;
+const trSoon = () => { if (trQueued || LANG !== 'es') return; trQueued = true; queueMicrotask(() => { trQueued = false; trScopes().forEach(trTree); }); };
+new MutationObserver(muts => { if (LANG !== 'es') return; for (const m of muts) { const t = m.target.nodeType === 3 ? m.target.parentElement : m.target; if (t && (t.closest('#view-player, #tip, #lang-bar') || (LIVE_PLAYER && t.closest('#eyebrow, .pw-userbar')))) { trSoon(); return; } } })
+  .observe(document.body, {subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['data-tip', 'title', 'aria-label', 'placeholder']});
+function setLang(l) {
+  if (l !== 'es' && l !== 'en') return; LANG = l; try { localStorage.setItem('pw-lang', l); } catch (e) {}
+  document.documentElement.lang = l; ES_OUT.clear(); ES_MEMO.clear();
+  if (l === 'en') untrAll();
+  renderLangBar(); if (S.view === 'player') renderPlayer(); trSoon();
+}
+/* The language switch: a bar at the very top for players (big and impossible to miss the first time), a small one in the coach's player preview */
+function renderLangBar() {
+  let bar = document.getElementById('lang-bar');
+  if (!bar) { bar = document.createElement('div'); bar.id = 'lang-bar'; bar.className = 'no-tr';
+    if (LIVE_PLAYER) { const ub = document.querySelector('.pw-userbar'); (ub ? ub.parentNode : document.body).insertBefore(bar, ub ? ub.nextSibling : document.body.firstChild); }
+    else { const pv = document.getElementById('view-player'); if (!pv) return; pv.insertBefore(bar, pv.firstChild); }
+    bar.addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if (b) { bar.dataset.picked = '1'; setLang(b.dataset.lang); } }); }
+  const first = LIVE_PLAYER && !LANG_CHOSEN && !bar.dataset.picked; if (!first) bar.dataset.picked = '1';
+  bar.classList.toggle('first', first); bar.classList.toggle('coach', !LIVE_PLAYER);
+  const btn = (l, lab) => `<button type="button" data-lang="${l}" aria-pressed="${LANG === l}" class="${LANG === l ? 'on' : ''}" lang="${l}">${lab}</button>`;
+  bar.innerHTML = LIVE_PLAYER
+    ? `${first ? '<div class="lb-q"><b>Choose your language</b><b lang="es">Elige tu idioma</b></div>' : '<span class="lb-ic" aria-hidden="true">🌐</span><span class="lb-l">Language · Idioma</span>'}<div class="lb-seg" role="group" aria-label="Language / Idioma">${btn('en', 'English')}${btn('es', 'Español')}</div>`
+    : `<span class="lb-l">Preview in</span><div class="lb-seg" role="group" aria-label="Preview language">${btn('en', 'English')}${btn('es', 'Español')}</div>`;
+}
+/* Spanish PDF: the coach ticks it in Print / PDF; every line of the PDF passes through the same translation */
+let PDF_ES = false, PDF_RAW = 0;
+const pdfRaw = f => { PDF_RAW++; try { return f(); } finally { PDF_RAW--; } }; /* names and notes print exactly as written */
+
+setupExplore(); setupPitchTable(); setupMode(); applyRole(); setupBuilder(); setMode(S.b.mode); document.documentElement.lang = LANG; route(); renderLangBar(); trSoon();
 connectStore();
 connectSchedule();
 connectMaster();
@@ -4166,6 +4353,14 @@ window.claude = {use: async n => n === 'db' ? db : n === 'mcp' ? mcp : n === 'us
 window.pwCall = call; /* direct server calls for pages the prototype does not have (device uploads, missed throws) */
 
 /* ---------- sign-in screen ---------- */
+/* Players pick English or Español right here; the choice carries into the app */
+const GATE_TX = {en: {p: 'Sign in with the Google account your coach has on file.', load: 'Loading…', foot: "A private tool for planning and tracking pitchers' throwing workload.", priv: 'Privacy'},
+  es: {p: 'Inicia sesión con la cuenta de Google que tu coach tiene registrada.', load: 'Cargando…', foot: 'Una herramienta privada para planificar y seguir la carga de lanzamiento de los lanzadores.', priv: 'Privacidad'}};
+const gateLang = () => { try { return localStorage.getItem('pw-lang') === 'es' ? 'es' : 'en'; } catch (e) { return 'en'; } };
+function gateText() { const l = gateLang(), t = GATE_TX[l]; document.documentElement.lang = l; $('gate-p').textContent = t.p; $('gate-load').textContent = t.load; $('gate-foot').textContent = t.foot; $('gate-priv').textContent = t.priv;
+  document.querySelectorAll('[data-gl]').forEach(b => { b.classList.toggle('on', b.dataset.gl === l); b.setAttribute('aria-pressed', String(b.dataset.gl === l)); }); }
+document.querySelectorAll('[data-gl]').forEach(b => b.onclick = () => { try { localStorage.setItem('pw-lang', b.dataset.gl); } catch (e) {} gateText(); if (gisReady && !$('gate-btn').hidden) { $('gate-btn').innerHTML = ''; google.accounts.id.renderButton($('gate-btn'), {theme: 'filled_blue', size: 'large', shape: 'pill', text: 'signin_with', width: 260, locale: gateLang()}); } });
+gateText();
 let gisReady = false;
 function gate(msg) {
   setTok(''); $('app-root') && ($('app-root').hidden = true);
@@ -4173,7 +4368,7 @@ function gate(msg) {
   const init = () => {
     if (!window.google || !google.accounts || !google.accounts.id) return setTimeout(init, 150);
     if (!gisReady) { google.accounts.id.initialize({client_id: CFG.clientId, callback: onCredential, auto_select: true, cancel_on_tap_outside: false}); gisReady = true; }
-    google.accounts.id.renderButton($('gate-btn'), {theme: 'filled_blue', size: 'large', shape: 'pill', text: 'signin_with', width: 260});
+    google.accounts.id.renderButton($('gate-btn'), {theme: 'filled_blue', size: 'large', shape: 'pill', text: 'signin_with', width: 260, locale: gateLang()});
     google.accounts.id.prompt();
   };
   init();
