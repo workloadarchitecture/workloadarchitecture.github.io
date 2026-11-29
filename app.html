@@ -419,6 +419,7 @@ select.f-type.none { color: var(--muted); border-style: dashed; }
 .wkcol .v { font-weight: 600; }
 .wkcol .thr { color: var(--ink); font-size: 11.5px; margin-top: -1px; }
 .wkcol .thr i { font-style: normal; color: var(--muted); white-space: nowrap; }
+.wkcol .thr { margin-top: 3px; }
 .wkcol .wkno { font-family: var(--font-display); font-weight: 700; font-size: 15px; color: var(--ink); line-height: 1.1; } .wkcol .wkno2 { font-size: 11px; color: var(--muted); margin-bottom: 3px; } .wkcol .wkno + .k { margin-top: 3px; } .wkstart { font-family: var(--font-body); font-size: 9.5px; font-weight: 700; text-transform: uppercase; color: var(--accent); background: var(--accent-soft); border-radius: 3px; padding: 0 4px; vertical-align: 2px; }
 #b-wkreset-form { display: inline-flex; gap: 4px; align-items: center; }
 .wkcol .wch { font-size: 11px; color: var(--muted); margin: -1px 0 3px; white-space: nowrap; }
@@ -2286,6 +2287,11 @@ function wkChange(cur, prev, size) {
   const over = !S.inSeason && pc > lim;
   return `<span class="wch ${over ? 'over' : ''}" title="${over ? `Above the ${Math.round(lim * 100)}% weekly rise for this phase` : 'Change from the week before'}">${d > 0 ? '▲ +' : d < 0 ? '▼ −' : ''}${fmt(Math.abs(d))} (${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(Math.round(pc * 100))}%)</span>`;
 }
+/* change in weekly throw count; no phase limit, so never amber */
+function thrChange(cur, prev) {
+  if (!prev || !cur) return ''; const d = cur - prev, pc = d / prev;
+  return `<span class="wch thr-ch" title="Change in throws from the week before">${d > 0 ? '▲ +' : d < 0 ? '▼ −' : ''}${fmt(Math.abs(d))} (${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(Math.round(pc * 100))}%)</span>`;
+}
 // ---------- week numbers ----------
 // Week 1 = the first week with any planned or actual workload. A new count (rehab, reset) restarts the numbers from its week; the original count stays.
 let WEEK_RESETS = []; // [{week: 'YYYY-MM-DD' (a Sunday), label}]
@@ -2339,8 +2345,9 @@ function weekColHTML(w) {
   const planCh = wkChange(cur.p, prv.p, cur.p);
   const actCh = cur.an === 7 && prv.an === 7 ? wkChange(cur.a, prv.a, cur.a) : '';
   const fcCh = cur.an > 0 && cur.an < 7 ? wkChange(cur.fc, prv.an === 7 ? prv.a : prv.fc, cur.fc) : '';
-  const t = weekThrows(w);
-  return `<div class="wkcol">${weekNumHTML(w)}<span class="k">Plan</span><span class="v">${fmt(wp)}</span>${t.p || t.pw ? thrLine(t.p, t.pw) : ''}${planCh}${c ? `<span class="k">${esc(c.label.split(' · ')[0])}</span><span class="v">${fmt(wc)}</span>` : ''}${wan ? `<span class="k">Actual${wan < 7 ? `, ${wan}d` : ''}</span><span class="v">${fmt(wa)}</span>${thrLine(t.a, t.aw)}${actCh}` : ''}${fcCh ? `<span class="k">Forecast</span><span class="v">${fmt(cur.fc)}</span>${fcCh}` : ''}</div>`;
+  const t = weekThrows(w), tp = weekThrows(addDays(w, -7));
+  const tPlanCh = thrChange(t.p, tp.p), tActCh = t.an === 7 && tp.an === 7 ? thrChange(t.a, tp.a) : '';
+  return `<div class="wkcol">${weekNumHTML(w)}<span class="k">Plan</span><span class="v">${fmt(wp)}</span>${planCh}${t.p || t.pw ? thrLine(t.p, t.pw) : ''}${tPlanCh}${c ? `<span class="k">${esc(c.label.split(' · ')[0])}</span><span class="v">${fmt(wc)}</span>` : ''}${wan ? `<span class="k">Actual${wan < 7 ? `, ${wan}d` : ''}</span><span class="v">${fmt(wa)}</span>${actCh}${thrLine(t.a, t.aw)}${tActCh}` : ''}${fcCh ? `<span class="k">Forecast</span><span class="v">${fmt(cur.fc)}</span>${fcCh}` : ''}</div>`;
 }
 const MOUND_LABEL = {'Touch & Feel': 'T&F', 'Side': 'SIDE', 'Live BP': 'LIVE BP', 'Game': 'GAME', 'Rehab Game': 'REHAB GAME'};
 // Mound summary line, e.g. "SIDE –/25": ups / pitches (ups aren't in the builder yet, so "–")
@@ -2430,7 +2437,7 @@ function renderCalendar() {
         ${(() => { const rp = selfReports.get(d); const lo = rp ? feelLow(rp.feel) : []; return lo.length ? `<div class="feelflag" title="Player reported${rp.feelNote ? `: ${esc(rp.feelNote)}` : ''}">⚠ ${esc(lo.join(' · '))}</div>` : ''; })()}
         <div class="cbody"${day && day.items.length ? ` data-tip="${esc(dayPlanTip(d, day))}"` : ''}>
           ${p || act !== null ? `<div class="pa">${p ? (() => { const sp = splitPlanned(day); return `<span title="${sp.oN} throws${sp.zN + sp.wuN ? ` plus ${sp.zN + sp.wuN} plyo warmup` : ''} · ${fmt(p)} workload units"><em class="plab">Plan </em><b class="pthr">${sp.oN}</b><i class="psl">/</i><b>${fmt(p)}</b></span>`; })() : '<span></span>'}${act !== null ? `<span>Act <b class="${diff > 0 ? 'diffpos' : 'diffneg'}">${fmt(act)}</b></span>` : ''}</div>` : ''}
-          ${(() => { const pr = (B.rbasis === 'actual' && hasActual(d)) ? PM.get(d) : RM.get(d); const ae = hasActual(d) ? AM.get(d) : null; const pv = pr && p ? pr.ac : null; const av = ae && d >= acFrom() ? ae.ac9 : null; if (pv === null && av === null) return ''; return `<div class="acr">${pv !== null ? `<span>ACWR <b class="${acCls(pv, pr.ready)}">${fmt(pv, 2)}</b></span>` : '<span></span>'}${av !== null ? `<span>Act <b class="${acCls(av, acReady(d))}">${fmt(av, 2)}</b></span>` : ''}</div>`; })()}
+          ${(() => { const pr = (B.rbasis === 'actual' && hasActual(d)) ? PM.get(d) : RM.get(d); const ae = hasActual(d) ? AM.get(d) : null; const pv = pr && (p || day) ? pr.ac : null; /* Off days show it too */ const av = ae && d >= acFrom() ? ae.ac9 : null; if (pv === null && av === null) return ''; return `<div class="acr">${pv !== null ? `<span>ACWR <b class="${acCls(pv, pr.ready)}">${fmt(pv, 2)}</b></span>` : '<span></span>'}${av !== null ? `<span>Act <b class="${acCls(av, acReady(d))}">${fmt(av, 2)}</b></span>` : ''}</div>`; })()}
         </div>
         ${calMT(d, day)}
         ${(() => { const r = RM.get(d); if (!r || !r.ready || (B.rbasis === 'actual' && hasActual(d))) return ''; const st = p > r.hi ? 'over' : (!r.loFree && p < r.lo) ? 'under' : 'ok'; return `<div class="rng ${d > pEnd ? 'next' : st}"${ctip(targetsTip(d, r))}>${d > pEnd ? 'Next day · ' : ''}Available WL <b>${r.loFree || r.hi < 0 ? '≤ ' : ''}${rangeText2(r, true).replace(/^≤ /, '')}</b>${st === 'over' && d <= pEnd ? ' ▲' : st === 'under' && d <= pEnd ? ' ▼' : ''}</div>`; })()}
@@ -3561,7 +3568,7 @@ function pdfWeekPages(from, to, opt) {
       const k = KEY_DATES.get(d); if (k) pg.text(x + cw - 4, yy + 7.5, '★', {size: 7, color: [200, 160, 0], align: 'right'});
       yy += 19;
       const p = outside ? 0 : dayPlanWL(day); const rr = RM.get(d);
-      if (p || (day && day.items.length && !outside)) pg.text(x + 4, yy, `WL units ${fmt(p)}`, {size: 6.6, bold: true}); if (p && rr && rr.ac !== null && rr.ac !== undefined) { const bad = rr.ready && (rr.ac > rhi || rr.ac < rlo); pg.text(x + cw - 4, yy, `ACWR ${fmt(rr.ac, 2)}`, {size: 6.6, bold: true, color: bad ? (rr.ac > rhi ? [163, 50, 42] : [154, 91, 6]) : INK, align: 'right'}); }
+      if (p || (day && day.items.length && !outside)) pg.text(x + 4, yy, `WL units ${fmt(p)}`, {size: 6.6, bold: true}); if ((p || (day && !outside)) && rr && rr.ac !== null && rr.ac !== undefined) { const bad = rr.ready && (rr.ac > rhi || rr.ac < rlo); pg.text(x + cw - 4, yy, `ACWR ${fmt(rr.ac, 2)}`, {size: 6.6, bold: true, color: bad ? (rr.ac > rhi ? [163, 50, 42] : [154, 91, 6]) : INK, align: 'right'}); }
       yy += 4;
       if (mtH) { const mt = outside ? '' : mtTxt(d); if (mt) { const iw = pg.target(x + 6.6, yy + 3.6, 2.6); pg.text(x + 4 + iw, yy + 5.5, mt, {size: 6.2, bold: true, color: [176, 112, 16], w: cw - 8 - iw}); } yy += mtH; }
       if (opt.notes && !outside) { const tn = teamNote(d); if (tn) { const iw = pg.pin(x + 3, yy, 0.95); pdfRaw(() => pg.text(x + 4 + iw, yy + 5.7, tn, {size: 6, bold: true, color: NAVY, w: cw - 8 - iw})); yy += 8.5; }
