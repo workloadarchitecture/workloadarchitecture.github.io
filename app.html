@@ -1042,8 +1042,10 @@ const schedRows = {}; const schedWhen = {}; const schedErr = {};
 let sheetSched = new Map(); // date -> {label, time}
 const MONTHS = {january: 1, february: 2, march: 3, april: 4, may: 5, june: 6, july: 7, august: 8, september: 9, october: 10, november: 11, december: 12};
 // Key dates outlined in yellow on the calendars (solid = set, dashed = not confirmed). Replaced by the Master file's KeyDates tab.
-let KEY_DATES = new Map([['2027-02-08', {label: 'Spring Training starts (date not set yet)', style: 'dashed'}], ['2027-02-19', {label: 'First Spring Training game', style: 'solid'}], ['2027-03-25', {label: 'Opening Day', style: 'solid'}]]);
+let KEY_DATES = new Map([['2027-02-09', {label: 'Pitchers Report', style: 'dashed'}], ['2027-02-19', {label: 'First Spring Training game', style: 'solid'}], ['2027-03-25', {label: 'Opening Day', style: 'solid'}]]);
 const kdClass = d => { const k = KEY_DATES.get(d); return k ? `kd kd-${k.style === 'dashed' ? 'dashed' : 'solid'}` : ''; };
+// Key legend names the actual key dates: solid outline = e.g. First Spring Training game / Opening Day, dashed = e.g. Pitchers Report
+const kdLegend = () => { const g = {solid: [], dashed: []}; [...KEY_DATES].sort((a, b) => a[0] < b[0] ? -1 : 1).forEach(([, k]) => { const l = (k.label || '').trim(); const arr = g[k.style === 'dashed' ? 'dashed' : 'solid']; if (l && !arr.includes(l)) arr.push(l); }); return {solid: g.solid.join(' / ') || (KEY_DATES.size && [...KEY_DATES.values()].some(k => k.style !== 'dashed') ? 'Key date' : ''), dashed: g.dashed.join(' / ') || ([...KEY_DATES.values()].some(k => k.style === 'dashed') ? 'Key date, not confirmed' : '')}; };
 const kdTitle = d => { const k = KEY_DATES.get(d); return k ? ` title="${esc(k.label)}"` : ''; };
 function schedIso(s) { const m = /([A-Za-z]+)\s+(\d{1,2}),\s*(\d{4})/.exec(String(s || '')); if (!m || !MONTHS[m[1].toLowerCase()]) return null; return `${m[3]}-${String(MONTHS[m[1].toLowerCase()]).padStart(2, '0')}-${m[2].padStart(2, '0')}`; }
 function applySchedule(values) {
@@ -3516,7 +3518,7 @@ function pdfCalendarPages(from, to, opt) {
     for (let i = 0; i <= 8; i++) { const x = i === 0 ? x0 : x0 + wkW + (i - 1) * cw; pg.line(x, top, x, top + gh, LINE, 0.5); }
     // key
     let lx = x0, ly = top + gh + 7; const keyItem = (draw, label, dw = 10) => { draw(lx, ly); lx += dw + 4 + pg.text(lx + dw + 4, ly + 5.5, label, {size: 6.5, color: GREY}) + 14; };
-    if (KEY_DATES.size) { keyItem((x, y) => pg.rect(x, y, 10, 7, null, [242, 194, 0], 1.4), 'Key date'); keyItem((x, y) => pg.rect(x, y, 10, 7, null, [242, 194, 0], 1.4, [2, 1.5]), 'Key date, not confirmed'); }
+    { const kl = kdLegend(); if (kl.solid) keyItem((x, y) => pg.rect(x, y, 10, 7, null, [242, 194, 0], 1.4), kl.solid); if (kl.dashed) keyItem((x, y) => pg.rect(x, y, 10, 7, null, [242, 194, 0], 1.4, [2, 1.5]), kl.dashed); }
     if (opt.notes) { keyItem((x, y) => pg.pin(x, y), 'Team note (schedule sheet)', 7); keyItem((x, y) => pg.noteBub(x, y - 0.2, 'Note', 6, 40), 'Pitcher note', 26); }
     keyItem((x, y) => pg.text(x, y + 5.5, 'T&F 1/15', {size: 6, bold: true, color: GREY}), '= mound work: 1 up, 15 pitches', tw('T&F 1/15', 6, true));
   }
@@ -4217,7 +4219,7 @@ const ES_PHRASES = [
   ['above', 'por encima'], ['below', 'por debajo'],
   // the PDF
   ['NEW YORK YANKEES - WORKLOAD PLAN', 'NEW YORK YANKEES - PLAN DE CARGA'], ['WK', 'SEM'], ['wk', 'sem'], ['SUN', 'DOM'], ['MON', 'LUN'], ['TUE', 'MAR'], ['WED', 'MIÉ'], ['THU', 'JUE'], ['FRI', 'VIE'], ['SAT', 'SÁB'],
-  ['Key date, not confirmed', 'Fecha clave, sin confirmar'], ['Key date', 'Fecha clave'], ['Team note (schedule sheet)', 'Nota del equipo (hoja del calendario)'], ['Team note', 'Nota del equipo'], ['Pitcher note', 'Nota del lanzador'], ['Note', 'Nota'],
+  ['Key date, not confirmed', 'Fecha clave, sin confirmar'], ['First Spring Training game', 'Primer juego de primavera'], ['Opening Day', 'Día inaugural'], ['Pitchers Report', 'Llegada de lanzadores'], ['Pitchers report', 'Llegada de lanzadores'], ['Spring Training starts (date not set yet)', 'Inicio de primavera (fecha por definir)'], ['Key date', 'Fecha clave'], ['Team note (schedule sheet)', 'Nota del equipo (hoja del calendario)'], ['Team note', 'Nota del equipo'], ['Pitcher note', 'Nota del lanzador'], ['Note', 'Nota'],
   ['= mound work: 1 up, 15 pitches', '= trabajo de montículo: 1 tanda, 15 lanzamientos'], ['ACTIVITY · MPH', 'ACTIVIDAD · MPH'], ['ACTIVITY', 'ACTIVIDAD'], ['WORKLOAD UNITS', 'UNIDADES DE CARGA'], ['UNITS', 'UNIDADES'],
   ['ACWR before 28 days of throwing (no alerts yet)', 'ACWR antes de 28 días lanzando (todavía sin alertas)'],
   ['Daily workload units: actual to date, then the plan (lighter). ACWR = 9-day ÷ 28-day EWMA, right axis.', 'Unidades de carga diarias: lo real hasta hoy y luego el plan (más claro). ACWR = EWMA de 9 días ÷ 28 días, eje derecho.'],
