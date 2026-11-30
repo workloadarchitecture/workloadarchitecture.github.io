@@ -36,6 +36,7 @@ body { margin: 0; background: #f4f4f1; font-family: 'IBM Plex Sans', system-ui, 
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pw-userbar .th-seg button.on { background: #8db8e3; color: #0C2340; } }
 .pw-userbar .th-seg .ti { font-size: 13px; }
 .pw-userbar button { white-space: nowrap; }
+#sr-table .sr-proj, #dt-table .sr-proj { color: var(--muted); } #sr-table td:first-child, #sr-table th { white-space: nowrap; }
 @media (max-width: 480px) { .pw-userbar .th-seg button { padding: 3px 7px; } .pw-userbar .th-seg .ti { display: none; } .pw-userbar { gap: 6px; } .pw-userbar .ub-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1 1 auto; text-align: right; } }
 /* language switch: players get it at the very top; the first visit asks outright */
 #lang-bar { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 8px max(12px, env(safe-area-inset-left)) 0; padding: 8px 12px; border-radius: 14px; background: #0C2340; color: #fff; font: 600 14px/1.2 'IBM Plex Sans', system-ui, sans-serif; }
@@ -702,7 +703,7 @@ body.live .pv-preview { display: none; }
       <div class="panel-head"><h2>Self-report accuracy</h2><span class="note" id="sr-scope" style="margin:0"></span></div>
       <div id="sr-sum" class="sr-sum"></div>
       <div class="tablewrap"><table id="sr-table"></table></div>
-      <p class="note">Self-reports and measured data are combined, one throw type at a time. Where radar, Trackman or game data covers a throw type that day, the measured numbers are used; anything only the player reported (plyos, catch play without a radar, and so on) still counts. Off by compares only the throw types that were measured.</p>
+      <p class="note">Self-reports and measured data are combined, one throw type at a time. Where radar, Trackman or game data covers a throw type that day, the measured numbers are used; anything only the player reported (plyos, catch play without a radar, and so on) still counts. Off by compares only the throw types that were measured. Projected is the plan for that day, counted over the same throw types as the reported number beside it.</p>
     </div>
     <div class="panel" id="pt-panel">
       <div class="panel-head"><h2>Velocity by pitch type</h2><div class="maxrow"><span class="note" id="pt-scope" style="margin:0"></span><button type="button" id="pt-all">Expand all</button></div></div>
@@ -1345,6 +1346,11 @@ function setupExplore() {
   bindTips(document.getElementById('lg-daily'));
   document.getElementById('lg-throws').innerHTML = GROUPS.map(g => `<span><i class="swatch" style="background:var(--sunk);box-shadow:inset 0 0 0 2px ${g.color}"></i>${g.label}</span>`).join('') + `<span><svg width="12" height="12" aria-hidden="true"><rect x="1" y="1" width="10" height="10" fill="var(--sunk)" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="2 2"/></svg>Estimated</span>`;
 }
+/* the plan's throws and WL units for a day; with cats, only those throw types (so it lines up with the measured types) */
+function planFor(d, cats) { const day = S.b.draft && S.b.draft[d]; if (!day || !day.items.length) return null; const o = {n: 0, wl: 0};
+  for (const it of day.items) { const c = itemCat(it, day); if (cats && !cats.has(c)) continue;
+    o.n += it.kind === 'game' ? (+it.pitches || 0) : it.kind === 'ball' ? effN(it, day) : (c === 'plyo_wu' && isReverse(it) ? 0 : +it.n || 0); o.wl += itemWL(it, day); }
+  return o; }
 function measuredDay(d) { const m = AGG.get(d); const r = {n: 0, wl: 0}; if (!m || !DEVICE_DATES.has(d)) return null; for (const k in m) { if (k.endsWith('|2')) continue; r.n += m[k].n; r.wl += m[k].wl; } return r; }
 function renderDayTypeEditor(lo, hi) {
   const pan = document.getElementById('dt-panel'); if (!pan) return; pan.hidden = !isCoach() || !db; if (pan.hidden) return;
@@ -1353,11 +1359,11 @@ function renderDayTypeEditor(lo, hi) {
   const sc = document.getElementById('dt-scope'); sc.innerHTML = `· ${days.length} day${days.length === 1 ? '' : 's'} with throws${miss ? `, <b style="color:var(--warn)">${miss} with no type</b>` : ', all typed'}`;
   const tb = document.getElementById('dt-table');
   if (!days.length) { tb.innerHTML = '<tbody><tr><td class="muted">No days with throws in these dates.</td></tr></tbody>'; return; }
-  tb.innerHTML = `<thead><tr><th>Day</th><th class="n">Throws</th><th class="n">WL units</th><th>Day type</th><th>From</th></tr></thead><tbody>${days.map(d => {
-    const ti = typeInfo(d), t = dayTotal(d, null, true), cur = ti.src ? normType(ti.type) : '';
+  tb.innerHTML = `<thead><tr><th>Day</th><th class="n sr-proj">Projected throws</th><th class="n">Throws</th><th class="n sr-proj">Projected WL units</th><th class="n">WL units</th><th>Day type</th><th>From</th></tr></thead><tbody>${days.map(d => {
+    const ti = typeInfo(d), t = dayTotal(d, null, true), pf = planFor(d), cur = ti.src ? normType(ti.type) : '';
     const opts = `<option value=""${cur ? '' : ' selected'}>${ti.src === 'coach' ? 'Use report / plan' : '– not set –'}</option>` + DAY_TYPES.map(x => `<option${x === cur ? ' selected' : ''}>${esc(x)}</option>`).join('') + (cur && !DAY_TYPES.includes(cur) ? `<option selected>${esc(cur)}</option>` : '');
     const by = ti.src === 'coach' && DAY_SET.get(d).by ? ` title="${esc(DAY_SET.get(d).by)}"` : '';
-    return `<tr${ti.src ? '' : ' class="dt-miss"'}><td>${DOW[dow(d)]} ${nice(d)}, ${d.slice(0, 4)}</td><td class="n">${t.n}</td><td class="n">${fmt(t.wl)}</td><td><select class="dt-sel" data-d="${d}" aria-label="Day type for ${nice(d)}">${opts}</select></td><td><span class="pill ${ti.src === 'coach' ? 'info' : ti.src ? 'good' : 'warn'}"${by}>${ti.src ? TYPE_SRC_LABEL[ti.src] : 'Not logged'}</span></td></tr>`; }).join('')}</tbody>`;
+    return `<tr${ti.src ? '' : ' class="dt-miss"'}><td>${DOW[dow(d)]} ${nice(d)}, ${d.slice(0, 4)}</td><td class="n sr-proj">${pf ? pf.n : '–'}</td><td class="n">${t.n}</td><td class="n sr-proj">${pf ? fmt(pf.wl) : '–'}</td><td class="n">${fmt(t.wl)}</td><td><select class="dt-sel" data-d="${d}" aria-label="Day type for ${nice(d)}">${opts}</select></td><td><span class="pill ${ti.src === 'coach' ? 'info' : ti.src ? 'good' : 'warn'}"${by}>${ti.src ? TYPE_SRC_LABEL[ti.src] : 'Not logged'}</span></td></tr>`; }).join('')}</tbody>`;
 }
 document.addEventListener('change', async e => { const sel = e.target.closest && e.target.closest('.dt-sel'); if (!sel || !db) return;
   const d = sel.dataset.d, v = sel.value, prev = DAY_SET.get(d);
@@ -1386,9 +1392,10 @@ function renderReportAccuracy(lo, hi) {
     if (M) { cmp++; sumN += Math.abs(pc(R.n, M.n) || 0); sumW += Math.abs(pc(R.wl, M.wl) || 0); }
     const cls = v => v === null ? '' : Math.abs(v) <= 10 ? 'sr-ok' : Math.abs(v) <= 25 ? 'sr-mid' : 'sr-bad';
     const dn = M ? pc(R.n, M.n) : null, dw = M ? pc(R.wl, M.wl) : null;
-    return `<tr><td>${DOW[dow(d)]} ${nice(d)}</td><td>${esc(rp.reporter || 'player')}</td><td class="n">${R.n}</td><td class="n">${M ? M.n : '–'}</td><td class="n ${cls(dn)}">${sig(dn)}</td><td class="n">${fmt(R.wl)}</td><td class="n">${M ? fmt(M.wl) : '–'}</td><td class="n ${cls(dw)}">${sig(dw)}</td><td>${status}</td>${canMove ? `<td class="sr-mv" data-d="${d}"><button type="button" class="sr-mvbtn">Change date</button></td>` : ''}</tr>`;
+    const P = planFor(d, meas.length ? new Set(meas.map(rcat)) : null), pt = P ? ` title="Planned for ${esc(meas.length ? 'the measured throw types' : 'the whole day')}"` : '';
+    return `<tr><td>${DOW[dow(d)]} ${nice(d)}</td><td>${esc(rp.reporter || 'player')}</td><td class="n sr-proj"${pt}>${P ? P.n : '–'}</td><td class="n">${R.n}</td><td class="n">${M ? M.n : '–'}</td><td class="n ${cls(dn)}">${sig(dn)}</td><td class="n sr-proj"${pt}>${P ? fmt(P.wl) : '–'}</td><td class="n">${fmt(R.wl)}</td><td class="n">${M ? fmt(M.wl) : '–'}</td><td class="n ${cls(dw)}">${sig(dw)}</td><td>${status}</td>${canMove ? `<td class="sr-mv" data-d="${d}"><button type="button" class="sr-mvbtn">Change date</button></td>` : ''}</tr>`;
   }).join('');
-  tbl.innerHTML = `<thead><tr><th>Day</th><th>By</th><th class="n">Reported throws</th><th class="n">Measured</th><th class="n">Off by</th><th class="n">Reported WL units</th><th class="n">Measured</th><th class="n">Off by</th><th>Status</th>${canMove ? '<th></th>' : ''}</tr></thead><tbody>${body}</tbody>`;
+  tbl.innerHTML = `<thead><tr><th>Day</th><th>By</th><th class="n sr-proj">Projected throws</th><th class="n">Reported throws</th><th class="n">Measured</th><th class="n">Off by</th><th class="n sr-proj">Projected WL units</th><th class="n">Reported WL units</th><th class="n">Measured</th><th class="n">Off by</th><th>Status</th>${canMove ? '<th></th>' : ''}</tr></thead><tbody>${body}</tbody>`;
   document.getElementById('sr-sum').innerHTML = cmp ? `<span><span class="k">Days compared</span><b>${cmp}</b></span><span><span class="k">Average miss, throws</span><b>${Math.round(sumN / cmp)}%</b></span><span><span class="k">Average miss, WL units</span><b>${Math.round(sumW / cmp)}%</b></span>` : '<span class="muted">No report has measured data to compare against yet.</span>';
 }
 /* Change a self-report's date (coaches): for a report the player put on the wrong day. Nothing else in it changes. */
@@ -4260,7 +4267,7 @@ const ES_PHRASES = [
   ['above', 'por encima'], ['below', 'por debajo'],
   // the PDF
   ['NEW YORK YANKEES - WORKLOAD PLAN', 'NEW YORK YANKEES - PLAN DE CARGA'], ['WK', 'SEM'], ['wk', 'sem'], ['SUN', 'DOM'], ['MON', 'LUN'], ['TUE', 'MAR'], ['WED', 'MIÉ'], ['THU', 'JUE'], ['FRI', 'VIE'], ['SAT', 'SÁB'],
-  ['Key date, not confirmed', 'Fecha clave, sin confirmar'], ['First Spring Training game', 'Primer juego de primavera'], ['⚖ Weighted ball today', '⚖ Pelota con peso hoy'], ['Weighted ball today', 'Pelota con peso hoy'], ['Weighted ball', 'Pelota con peso'], ['Light', 'Claro'], ['Dark', 'Oscuro'], ['= weighted baseball, not the normal 5 oz', '= pelota con peso, no la normal de 5 oz'], ['Opening Day', 'Día inaugural'], ['Pitchers Report', 'Llegada de lanzadores'], ['Pitchers report', 'Llegada de lanzadores'], ['Spring Training starts (date not set yet)', 'Inicio de primavera (fecha por definir)'], ['Key date', 'Fecha clave'], ['Team note (schedule sheet)', 'Nota del equipo (hoja del calendario)'], ['Team note', 'Nota del equipo'], ['Pitcher note', 'Nota del lanzador'], ['Note', 'Nota'],
+  ['Key date, not confirmed', 'Fecha clave, sin confirmar'], ['First Spring Training game', 'Primer juego de primavera'], ['⚖ Weighted ball today', '⚖ Pelota con peso hoy'], ['Weighted ball today', 'Pelota con peso hoy'], ['Weighted ball', 'Pelota con peso'], ['Light', 'Claro'], ['Projected throws', 'Tiros proyectados'], ['Projected WL units', 'Unidades de carga proyectadas'], ['Dark', 'Oscuro'], ['= weighted baseball, not the normal 5 oz', '= pelota con peso, no la normal de 5 oz'], ['Opening Day', 'Día inaugural'], ['Pitchers Report', 'Llegada de lanzadores'], ['Pitchers report', 'Llegada de lanzadores'], ['Spring Training starts (date not set yet)', 'Inicio de primavera (fecha por definir)'], ['Key date', 'Fecha clave'], ['Team note (schedule sheet)', 'Nota del equipo (hoja del calendario)'], ['Team note', 'Nota del equipo'], ['Pitcher note', 'Nota del lanzador'], ['Note', 'Nota'],
   ['= mound work: 1 up, 15 pitches', '= trabajo de montículo: 1 tanda, 15 lanzamientos'], ['ACTIVITY · MPH', 'ACTIVIDAD · MPH'], ['ACTIVITY', 'ACTIVIDAD'], ['WORKLOAD UNITS', 'UNIDADES DE CARGA'], ['UNITS', 'UNIDADES'],
   ['ACWR before 28 days of throwing (no alerts yet)', 'ACWR antes de 28 días lanzando (todavía sin alertas)'],
   ['Daily workload units: actual to date, then the plan (lighter). ACWR = 9-day ÷ 28-day EWMA, right axis.', 'Unidades de carga diarias: lo real hasta hoy y luego el plan (más claro). ACWR = EWMA de 9 días ÷ 28 días, eje derecho.'],
