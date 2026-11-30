@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta charset="utf-8"><script>/* Display choice (Light / Dark / Auto) is applied before anything is drawn, so the page never flashes the wrong colors */ try { var pwT = localStorage.getItem('pw-theme'); if (pwT === 'light' || pwT === 'dark') document.documentElement.setAttribute('data-theme', pwT); } catch (e) {}</script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pitcher Workload</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;600&display=swap">
@@ -10,7 +10,8 @@
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 body { margin: 0; background: #f4f4f1; font-family: 'IBM Plex Sans', system-ui, sans-serif; }
-@media (prefers-color-scheme: dark) { body { background: #111614; color: #e8ece9; } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body { background: #111614; color: #e8ece9; } }
+:root[data-theme="dark"] body { background: #111614; color: #e8ece9; } :root[data-theme="light"] { color-scheme: light; }
 #gate { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; box-sizing: border-box; }
 #gate .card { max-width: 380px; width: 100%; text-align: center; }
 #gate .gate-mark svg { display: block; margin: 0 auto 14px; }
@@ -19,7 +20,8 @@ body { margin: 0; background: #f4f4f1; font-family: 'IBM Plex Sans', system-ui, 
 #gate .gate-lang button { min-width: 112px; min-height: 42px; border: 0; border-radius: 999px; background: transparent; color: #fff; font: 600 16px/1 'IBM Plex Sans', system-ui, sans-serif; cursor: pointer; }
 #gate .gate-lang button.on { background: #fff; color: #0C2340; }
 #gate .gate-word span { display: block; font: 600 12px/1.6 'IBM Plex Sans', system-ui, sans-serif; letter-spacing: .32em; color: #4A5550; }
-@media (prefers-color-scheme: dark) { #gate .gate-word { color: #fff; } #gate .gate-word span { color: #B8C2BD; } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #gate .gate-word { color: #fff; } :root:not([data-theme="light"]) #gate .gate-word span { color: #B8C2BD; } }
+:root[data-theme="dark"] #gate .gate-word { color: #fff; } :root[data-theme="dark"] #gate .gate-word span { color: #B8C2BD; }
 #gate p { margin: 0 0 22px; color: #5b6560; }
 #gate-btn { display: flex; justify-content: center; min-height: 44px; }
 #gate-msg { margin-top: 16px; color: #b3261e; font-size: 14px; }
@@ -27,6 +29,14 @@ body { margin: 0; background: #f4f4f1; font-family: 'IBM Plex Sans', system-ui, 
 #gate .gate-foot { margin: 28px 0 0; font-size: 12.5px; } #gate .gate-foot a { color: inherit; }
 .pw-userbar { display: flex; justify-content: flex-end; align-items: center; gap: 10px; font-size: 12.5px; color: #6b7570; padding: 6px max(16px, env(safe-area-inset-right)) 0; }
 .pw-userbar button { font-size: 12.5px; padding: 3px 10px; min-height: 0; }
+.pw-userbar .th-seg { display: inline-flex; border: 1px solid rgba(127,140,134,.45); border-radius: 999px; padding: 2px; gap: 2px; margin-right: auto; }
+.pw-userbar .th-seg button { border: 0; background: transparent; color: inherit; border-radius: 999px; padding: 3px 10px; cursor: pointer; font-weight: 600; }
+.pw-userbar .th-seg button.on { background: #0C2340; color: #fff; }
+:root[data-theme="dark"] .pw-userbar .th-seg button.on { background: #8db8e3; color: #0C2340; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pw-userbar .th-seg button.on { background: #8db8e3; color: #0C2340; } }
+.pw-userbar .th-seg .ti { font-size: 13px; }
+.pw-userbar button { white-space: nowrap; }
+@media (max-width: 480px) { .pw-userbar .th-seg button { padding: 3px 7px; } .pw-userbar .th-seg .ti { display: none; } .pw-userbar { gap: 6px; } .pw-userbar .ub-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1 1 auto; text-align: right; } }
 /* language switch: players get it at the very top; the first visit asks outright */
 #lang-bar { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 8px max(12px, env(safe-area-inset-left)) 0; padding: 8px 12px; border-radius: 14px; background: #0C2340; color: #fff; font: 600 14px/1.2 'IBM Plex Sans', system-ui, sans-serif; }
 #lang-bar .lb-ic { font-size: 18px; }
@@ -462,7 +472,7 @@ select.f-type.none { color: var(--muted); border-style: dashed; }
 .pv-cat { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13px; margin: 10px 0 4px; } .pv-cat .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
 .wb { display: inline-flex; align-items: center; gap: 3px; background: #c2185b; color: #fff !important; font-weight: 800; font-size: .82em; letter-spacing: .03em; text-transform: uppercase; border-radius: 4px; padding: 1px 6px; white-space: nowrap; vertical-align: 1px; opacity: 1 !important; }
 .pv-row.wbrow { background: #fde7f0; box-shadow: inset 0 0 0 2px #c2185b; border-radius: 6px; padding-top: 6px; padding-right: 8px; }
-[data-theme="dark"] .pv-row.wbrow { background: #3a1426; }
+[data-theme="dark"] .pv-row.wbrow { background: #3a1426; } @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pv-row.wbrow { background: #3a1426; } }
 .pv-wbban { margin: 8px 0 10px; padding: 10px 12px; border-radius: 10px; background: #c2185b; color: #fff; font-size: 14px; line-height: 1.35; }
 .pv-wbban b { font-size: 16px; display: block; letter-spacing: .02em; } .pv-wbban small { display: block; opacity: .92; font-size: 12px; margin-top: 2px; }
 .pv-sd .wbdot, .pm-cell .wbdot, .cell .wbdot { display: block; background: #c2185b; color: #fff; font-size: 8.5px; font-weight: 800; line-height: 1; padding: 2px 3px; border-radius: 3px; white-space: nowrap; font-style: normal; }
@@ -4250,7 +4260,7 @@ const ES_PHRASES = [
   ['above', 'por encima'], ['below', 'por debajo'],
   // the PDF
   ['NEW YORK YANKEES - WORKLOAD PLAN', 'NEW YORK YANKEES - PLAN DE CARGA'], ['WK', 'SEM'], ['wk', 'sem'], ['SUN', 'DOM'], ['MON', 'LUN'], ['TUE', 'MAR'], ['WED', 'MIÉ'], ['THU', 'JUE'], ['FRI', 'VIE'], ['SAT', 'SÁB'],
-  ['Key date, not confirmed', 'Fecha clave, sin confirmar'], ['First Spring Training game', 'Primer juego de primavera'], ['⚖ Weighted ball today', '⚖ Pelota con peso hoy'], ['Weighted ball today', 'Pelota con peso hoy'], ['Weighted ball', 'Pelota con peso'], ['= weighted baseball, not the normal 5 oz', '= pelota con peso, no la normal de 5 oz'], ['Opening Day', 'Día inaugural'], ['Pitchers Report', 'Llegada de lanzadores'], ['Pitchers report', 'Llegada de lanzadores'], ['Spring Training starts (date not set yet)', 'Inicio de primavera (fecha por definir)'], ['Key date', 'Fecha clave'], ['Team note (schedule sheet)', 'Nota del equipo (hoja del calendario)'], ['Team note', 'Nota del equipo'], ['Pitcher note', 'Nota del lanzador'], ['Note', 'Nota'],
+  ['Key date, not confirmed', 'Fecha clave, sin confirmar'], ['First Spring Training game', 'Primer juego de primavera'], ['⚖ Weighted ball today', '⚖ Pelota con peso hoy'], ['Weighted ball today', 'Pelota con peso hoy'], ['Weighted ball', 'Pelota con peso'], ['Light', 'Claro'], ['Dark', 'Oscuro'], ['= weighted baseball, not the normal 5 oz', '= pelota con peso, no la normal de 5 oz'], ['Opening Day', 'Día inaugural'], ['Pitchers Report', 'Llegada de lanzadores'], ['Pitchers report', 'Llegada de lanzadores'], ['Spring Training starts (date not set yet)', 'Inicio de primavera (fecha por definir)'], ['Key date', 'Fecha clave'], ['Team note (schedule sheet)', 'Nota del equipo (hoja del calendario)'], ['Team note', 'Nota del equipo'], ['Pitcher note', 'Nota del lanzador'], ['Note', 'Nota'],
   ['= mound work: 1 up, 15 pitches', '= trabajo de montículo: 1 tanda, 15 lanzamientos'], ['ACTIVITY · MPH', 'ACTIVIDAD · MPH'], ['ACTIVITY', 'ACTIVIDAD'], ['WORKLOAD UNITS', 'UNIDADES DE CARGA'], ['UNITS', 'UNIDADES'],
   ['ACWR before 28 days of throwing (no alerts yet)', 'ACWR antes de 28 días lanzando (todavía sin alertas)'],
   ['Daily workload units: actual to date, then the plan (lighter). ACWR = 9-day ÷ 28-day EWMA, right axis.', 'Unidades de carga diarias: lo real hasta hoy y luego el plan (más claro). ACWR = EWMA de 9 días ÷ 28 días, eje derecho.'],
@@ -4484,7 +4494,16 @@ async function boot() {
   root.appendChild($('app-markup').content.cloneNode(true));
   document.body.appendChild(root);
   const data = document.createElement('script'); data.type = 'application/json'; data.id = 'data'; data.textContent = JSON.stringify(D); document.body.appendChild(data);
-  const bar = document.createElement('div'); bar.className = 'pw-userbar'; bar.innerHTML = `<span></span><button type="button">Sign out</button>`; bar.querySelector('span').textContent = me.email; bar.querySelector('button').onclick = window.pwSignOut;
+  const bar = document.createElement('div'); bar.className = 'pw-userbar';
+  bar.innerHTML = `<div class="th-seg" role="group" aria-label="Display"><button type="button" data-th="light"><span class="ti" aria-hidden="true">☀︎</span> Light</button><button type="button" data-th="auto">Auto</button><button type="button" data-th="dark"><span class="ti" aria-hidden="true">☾</span> Dark</button></div><span class="ub-email"></span><button type="button" class="ub-out">Sign out</button>`;
+  bar.querySelector('.ub-email').textContent = me.email; bar.querySelector('.ub-out').onclick = window.pwSignOut;
+  /* Light / Dark / Auto: Auto follows the phone or computer's own setting; each device remembers its choice */
+  const showTheme = () => { let t = 'auto'; try { t = localStorage.getItem('pw-theme') || 'auto'; } catch (e) {}
+    bar.querySelectorAll('[data-th]').forEach(b => { const on = b.dataset.th === t; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); };
+  bar.querySelector('.th-seg').addEventListener('click', e => { const b = e.target.closest('[data-th]'); if (!b) return; const t = b.dataset.th;
+    try { if (t === 'auto') localStorage.removeItem('pw-theme'); else localStorage.setItem('pw-theme', t); } catch (e) {}
+    if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t); showTheme(); });
+  showTheme();
   root.prepend(bar);
   $('gate').hidden = true;
   const s = document.createElement('script'); s.textContent = $('app-code').textContent; document.body.appendChild(s);
