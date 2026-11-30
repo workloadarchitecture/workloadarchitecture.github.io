@@ -460,6 +460,14 @@ select.f-type.none { color: var(--muted); border-style: dashed; }
 .pv-note { background: var(--note-bg); color: var(--note-ink); font-weight: 700; border-radius: 8px; padding: 8px 10px; margin: 0 0 10px; font-size: 15px; }
 .pv-mound { font-weight: 700; color: var(--muted); letter-spacing: .03em; margin: 0 0 8px; font-size: 13px; }
 .pv-cat { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13px; margin: 10px 0 4px; } .pv-cat .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.wb { display: inline-flex; align-items: center; gap: 3px; background: #c2185b; color: #fff !important; font-weight: 800; font-size: .82em; letter-spacing: .03em; text-transform: uppercase; border-radius: 4px; padding: 1px 6px; white-space: nowrap; vertical-align: 1px; opacity: 1 !important; }
+.pv-row.wbrow { background: #fde7f0; box-shadow: inset 0 0 0 2px #c2185b; border-radius: 6px; padding-top: 6px; padding-right: 8px; }
+[data-theme="dark"] .pv-row.wbrow { background: #3a1426; }
+.pv-wbban { margin: 8px 0 10px; padding: 10px 12px; border-radius: 10px; background: #c2185b; color: #fff; font-size: 14px; line-height: 1.35; }
+.pv-wbban b { font-size: 16px; display: block; letter-spacing: .02em; } .pv-wbban small { display: block; opacity: .92; font-size: 12px; margin-top: 2px; }
+.pv-sd .wbdot, .pm-cell .wbdot, .cell .wbdot { display: block; background: #c2185b; color: #fff; font-size: 8.5px; font-weight: 800; line-height: 1; padding: 2px 3px; border-radius: 3px; white-space: nowrap; font-style: normal; }
+.cell .wbdot { display: inline-block; font-size: 9.5px; margin: 1px 0; }
+select.f-oz.wbsel { background-color: #c2185b; color: #fff; font-weight: 800; border-color: #c2185b; } select.f-oz.wbsel option { background: #fff; color: #17201d; font-weight: 400; }
 .pv-row { border-left: 4px solid; border-radius: 4px; padding: 4px 0 6px 10px; margin: 0 0 4px; font-size: 14px; display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
 .pv-row .pv-n { text-align: right; line-height: 1.1; } .pv-row .pv-n b { font-size: 24px; font-weight: 800; display: block; } .pv-row .pv-n small { font-size: 11px; color: var(--muted); display: block; white-space: nowrap; }
 .pv-what { font-size: 15px; }
@@ -917,6 +925,16 @@ const tySlug = t => 'ty-' + t.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 function applyTypeStyles() { let el = document.getElementById('type-styles'); if (!el) { el = document.createElement('style'); el.id = 'type-styles'; document.head.appendChild(el); } el.textContent = `${Object.entries(TYPE_COLORS).map(([k, [bg, fg]]) => `.${tySlug(k)} { background-color: ${bg} !important; color: ${fg} !important; }${k === 'Off' ? ` .${tySlug(k)} { box-shadow: inset 0 0 0 1px #c9c9c9; }` : ''}`).join('\n')}`; }
 applyTypeStyles();
 const OZ = [11, 9, 7, 6, 5, 4, 3];
+/* Weighted baseballs (anything but the normal 5 oz) get one loud magenta marker everywhere: Builder, Player tab and PDF */
+const WB_HEX = '#c2185b', WB_RGB = [194, 24, 91];
+const wbOz = it => it && it.kind === 'ball' && +it.oz && +it.oz !== 5 ? +it.oz : 0;
+const wbName = oz => `${oz > 5 ? 'Heavy' : 'Light'} ball ${oz} oz`;
+const wbTag = oz => oz ? ` <span class="wb" title="Weighted baseball: ${oz} oz (normal is 5 oz)">⚖ ${wbName(oz)}</span>` : '';
+function dayWB(day) { // [{oz, n}] for every weighted ball in the day, heaviest first
+  const m = new Map(); if (day) for (const it of day.items) { const oz = wbOz(it); if (oz) m.set(oz, (m.get(oz) || 0) + (it.perUp ? effN(it, day) : +it.n || 0)); }
+  return [...m].sort((a, b) => b[0] - a[0]).map(([oz, n]) => ({oz, n}));
+}
+const wbShort = day => dayWB(day).map(w => `${w.oz} oz`).join(' · ');
 // The ten throw categories, in program order
 const CTX = [
   {id: 'plyo_wu', label: 'Plyo warmup', short: 'Plyo warmup'},
@@ -2046,7 +2064,7 @@ function renderVersionSelects() {
 }
 function itemRow(date, idx, it) {
   const dayObj = B.draft[date]; const c = itemCat(it, dayObj);
-  const sel = (opts, val, cls, extra = '') => `<select class="${cls}" data-d="${date}" data-i="${idx}"${extra}>${opts.map(o => `<option value="${esc(o[0])}" ${String(o[0]) === String(val) ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
+  const sel = (opts, val, cls, extra = '') => `<select class="${cls}${cls === 'f-oz' && +val && +val !== 5 ? ' wbsel' : ''}" data-d="${date}" data-i="${idx}"${extra}>${opts.map(o => `<option value="${esc(o[0])}" ${String(o[0]) === String(val) ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
   const num = (v, cls, label) => `<input type="number" min="0" step="1" class="${cls}" data-d="${date}" data-i="${idx}" value="${v ?? ''}" aria-label="${label}">`;
   const cat = sel(CTX.map(x => [x.id, x.label]), c, 'f-tcat');
   const sv = subValue(it, c); const so = subOptions(it, c);
@@ -2153,7 +2171,7 @@ const CAT_SHORT = {plyo_wu: 'PW · Plyo warmup', plyo_hi: 'PH · Plyo high inten
 function renderDayCompact(date) {
   const day = B.draft[date] || {type: '', note: '', items: []};
   const types = DAY_TYPES.includes(day.type) ? DAY_TYPES : DAY_TYPES.concat([day.type]);
-  const S_ = (opts, val, cls, i, label) => `<select class="${cls}" data-d="${date}"${i !== undefined ? ` data-i="${i}"` : ''} aria-label="${label}" title="${label}">${opts.map(o => `<option value="${esc(o[0])}" ${String(o[0]) === String(val) ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
+  const S_ = (opts, val, cls, i, label) => `<select class="${cls}${cls === 'f-oz' && +val && +val !== 5 ? ' wbsel' : ''}" data-d="${date}"${i !== undefined ? ` data-i="${i}"` : ''} aria-label="${label}" title="${label}">${opts.map(o => `<option value="${esc(o[0])}" ${String(o[0]) === String(val) ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
   const N_ = (v, cls, i, label) => `<input type="number" min="0" step="1" class="${cls}" data-d="${date}" data-i="${i}" value="${v ?? ''}" aria-label="${label}" title="${label}" placeholder="${label}">`;
   const intens = [['', 'Int —'], [0, 'Int 0'], [1, 'Int 1'], [2, 'Int 2'], [3, 'Int 3'], [4, 'Int 4'], [5, 'Int 5']];
   const item = (it, i) => {
@@ -2380,7 +2398,7 @@ function planRowsTable(day, d) {
     // Throw = the category name; Detail = only what the editor's Detail picker holds (drill + ball, distance, T&F/Side)
     const sv = subValue(it, c);
     const detail = isPlyoCat(c) ? `${esc(it.name)} <span style="opacity:.7">${esc((BALL_LABEL[it.ball] || it.ball).replace(/ \d+ g$/, ''))}</span>` : SUBTYPES[c] ? esc(BAND_LABEL[sv] || sv) : '';
-    const oz = it.kind === 'ball' && it.oz && it.oz !== 5 ? ` <span style="opacity:.7">${it.oz} oz</span>` : '';
+    const oz = wbTag(wbOz(it));
     const vt = vtFor(it, day); const tg = vt ? ` <span class="tip-vt">↔️ ${vt}</span>` : '';
     const ups = it.kind === 'game' ? (it.ups ? `${it.ups} inn` : '') : (c === 'mp' || c === 'gbp') && it.ups ? `${it.ups} up${it.ups === 1 ? '' : 's'}` : '';
     const n = it.kind === 'game' ? `${+it.pitches || 0}p` : it.perUp ? `${+it.n || 0} × ${upsFor(day, c)} = ${effN(it, day)}` : (+it.n || 0);
@@ -3037,7 +3055,7 @@ function setupBuilder() {
       if (t.classList.contains('f-i')) { if (t.value !== '') ghostMake(d, k, {i: +t.value}); return; }
       if (t.classList.contains('f-sub')) { ghostPending(d, k, {name: t.value}); return; }
       if (t.classList.contains('f-ball')) { ghostPending(d, k, {ball: t.value}); return; }
-      if (t.classList.contains('f-oz')) { ghostPending(d, k, {oz: +t.value}); return; }
+      if (t.classList.contains('f-oz')) { t.classList.toggle('wbsel', +t.value !== 5); ghostPending(d, k, {oz: +t.value}); return; }
       if (t.classList.contains('f-perup')) { ghostPending(d, k, {perUp: t.checked}); return; }
       return; }
     if (t.classList.contains('f-ups')) { redrawDay(d); if (B.mode === 'month') renderCalendar(); return; }
@@ -3067,7 +3085,7 @@ function setupBuilder() {
     }
     if (t.classList.contains('f-ball')) { it.ball = t.value; redraw(); }
     if (t.classList.contains('f-perup')) { it.perUp = t.checked; markDirty(); redraw(); updateAfterEdit(d); return; }
-    if (t.classList.contains('f-oz')) it.oz = +t.value;
+    if (t.classList.contains('f-oz')) { it.oz = +t.value; t.classList.toggle('wbsel', +t.value !== 5); }
     if (t.classList.contains('f-i')) it.i = t.value === '' ? null : +t.value;
     markDirty(); updateAfterEdit(d);
   });
@@ -3412,7 +3430,7 @@ function pdfDayRows(d, day) {
   for (const it of day.items) {
     const c = itemCat(it, day); const first = c !== prevC; prevC = c; const sv = subValue(it, c);
     const detail = isPlyoCat(c) ? `${it.name || ''} · ${(BALL_LABEL[it.ball] || it.ball || '').replace(/ \d+ g$/, '')}` : SUBTYPES[c] ? (BAND_LABEL[sv] || sv) : '';
-    const oz = it.kind === 'ball' && it.oz && it.oz !== 5 ? ` · ${it.oz} oz` : '';
+    const oz = wbOz(it) ? ` · ${wbName(wbOz(it)).toUpperCase()}` : '';
     const ups = it.kind === 'game' ? (it.ups ? `${it.ups} inn` : '') : (c === 'mp' || c === 'gbp') && it.ups ? `${it.ups} up${it.ups === 1 ? '' : 's'}` : '';
     const n = it.kind === 'game' ? `${+it.pitches || 0} pitches` : it.perUp ? `${+it.n || 0} × ${upsFor(day, c)} = ${effN(it, day)}` : String(+it.n || 0);
     rows.push({c, label: first ? CTX_BY[c].label : '', detail: detail + oz, ups, n, i: it.kind === 'game' ? '' : (it.i ?? '–'), u: fmt(itemWL(it, day)), fill: needsFill(it)});
@@ -3499,6 +3517,8 @@ function pdfCalendarPages(from, to, opt) {
         if (day && day.type && !outside) { const [bg, fg] = TYPE_COLORS[day.type] || ['#eaeeea', '#17201d']; chipW = pg.chip(x + 3, yy, day.type, hexRgb(bg), hexRgb(fg), 6.3, cw - 6); }
         if (ml && chipW && tw(ml, 5.9, true) <= cw - chipW - 10) { pg.text(x + chipW + 6, yy + 7.2, ml, {size: 5.9, bold: true, color: GREY}); yy += 11.5; }
         else { if (chipW) yy += 11.5; if (ml && yy + 7 <= y + rh) { pg.text(x + 3.5, yy + 6, ml, {size: 5.9, bold: true, color: GREY, w: cw - 7}); yy += 8; } }
+        { const wb = outside ? [] : dayWB(day); if (wb.length && yy + 8 <= y + rh) { const t = wb.length === 1 ? wbName(wb[0].oz).toUpperCase() : 'BALLS ' + wb.map(w => w.oz + ' OZ').join(' + ');
+            pg.chip(x + 3, yy, t, WB_RGB, [255, 255, 255], 5.9, cw - 6); yy += 10.5; } }
         { const mt = !SHOW_MT || outside || !day ? '' : dayModeKeys(d, day).map(k => { const t = targetFor(k, d, day.type); return t ? `${MT_CAL[k]} ${t.mph}` : ''; }).filter(Boolean).join(' · ');
           if (mt && yy + 7 <= y + rh) { pg.text(x + 3.5, yy + 6, `Mode ${mt}`, {size: 5.9, bold: true, color: [176, 112, 16], w: cw - 7}); yy += 8; } }
         const tn = opt.notes ? teamNote(d) : '', pn = opt.notes && day && !outside ? (day.note || '') : '';
@@ -3517,10 +3537,11 @@ function pdfCalendarPages(from, to, opt) {
     pg.line(x0, top, x0 + W, top, LINE, 0.5);
     for (let i = 0; i <= 8; i++) { const x = i === 0 ? x0 : x0 + wkW + (i - 1) * cw; pg.line(x, top, x, top + gh, LINE, 0.5); }
     // key
-    let lx = x0, ly = top + gh + 7; const keyItem = (draw, label, dw = 10) => { draw(lx, ly); lx += dw + 4 + pg.text(lx + dw + 4, ly + 5.5, label, {size: 6.5, color: GREY}) + 14; };
+    let lx = x0, ly = top + gh + 7; const keyItem = (draw, label, dw = 10) => { if (lx > x0 && lx + dw + 4 + tw(label, 6.5) > x0 + W) { lx = x0; ly += 12; } draw(lx, ly); lx += dw + 4 + pg.text(lx + dw + 4, ly + 5.5, label, {size: 6.5, color: GREY}) + 14; };
     { const kl = kdLegend(); if (kl.solid) keyItem((x, y) => pg.rect(x, y, 10, 7, null, [242, 194, 0], 1.4), kl.solid); if (kl.dashed) keyItem((x, y) => pg.rect(x, y, 10, 7, null, [242, 194, 0], 1.4, [2, 1.5]), kl.dashed); }
     if (opt.notes) { keyItem((x, y) => pg.pin(x, y), 'Team note (schedule sheet)', 7); keyItem((x, y) => pg.noteBub(x, y - 0.2, 'Note', 6, 40), 'Pitcher note', 26); }
     keyItem((x, y) => pg.text(x, y + 5.5, 'T&F 1/15', {size: 6, bold: true, color: GREY}), '= mound work: 1 up, 15 pitches', tw('T&F 1/15', 6, true));
+    if (dateRange(from, to).some(d => dayWB(B.draft[d]).length)) { const kw = tw('HEAVY BALL 6 OZ', 5.9, true) + 6; keyItem((x, y) => pg.chip(x, y - 1.5, 'HEAVY BALL 6 OZ', WB_RGB, [255, 255, 255], 5.9), '= weighted baseball, not the normal 5 oz', kw); }
   }
   return pages;
 }
@@ -3566,7 +3587,9 @@ function pdfWeekPages(from, to, opt) {
       pg.rect(x, yy, cw, 12, SOFT); pg.text(x + 4, yy + 8.5, short(d), {size: 8, bold: true}); pg.text(x + cw - 4, yy + 8.5, DOW[dow(d)], {size: 8, bold: true, color: GREY, align: 'right'});
       const lab = dayLabel(d); if (lab) pdfRaw(() => pg.text(x + cw / 2, yy + 8.3, lab, {size: 6.3, bold: true, color: isLive(d) ? [198, 47, 47] : GREY, align: 'center', w: cw - 60}));
       yy += 14;
-      if (day && day.type && !outside) { const [bg, fg] = TYPE_COLORS[day.type] || ['#eaeeea', '#17201d']; pg.chip(x + 4, yy, day.type, hexRgb(bg), hexRgb(fg), 6.6, cw - 8); }
+      if (day && day.type && !outside) { const [bg, fg] = TYPE_COLORS[day.type] || ['#eaeeea', '#17201d']; const tcw = pg.chip(x + 4, yy, day.type, hexRgb(bg), hexRgb(fg), 6.6, cw - 8);
+        const wb = dayWB(day), room = cw - tcw - 11; if (wb.length) { const oz = wb.map(w => w.oz + ' OZ').join(' + ');
+          const t = [wb.length === 1 ? wbName(wb[0].oz).toUpperCase() : 'BALLS ' + oz, oz + ' BALL', oz].find(t => tw(t, 6.6, true) + 6 <= room) || oz; pg.chip(x + 4 + tcw + 3, yy, t, WB_RGB, [255, 255, 255], 6.6, room); } }
       const k = KEY_DATES.get(d); if (k) pg.text(x + cw - 4, yy + 7.5, '★', {size: 7, color: [200, 160, 0], align: 'right'});
       yy += 19;
       const p = outside ? 0 : dayPlanWL(day); const rr = RM.get(d);
@@ -3581,9 +3604,16 @@ function pdfWeekPages(from, to, opt) {
       pg.text(cA, yy + 8, opt.velo && AVG_FB !== null ? 'ACTIVITY · MPH' : 'ACTIVITY', {size: 5.2, bold: true, color: GREY, cs: 0.3}); pg.text(cR, yy + 8, 'REPS', {size: 5.2, bold: true, color: GREY, align: 'right'}); pg.text(cI, yy + 8, 'INT', {size: 5.2, bold: true, color: GREY, align: 'right'}); pg.text(cU, yy + 2.4, 'WL', {size: 5.2, bold: true, color: GREY, align: 'right'}); pg.text(cU, yy + 8, 'UNITS', {size: 5.2, bold: true, color: GREY, align: 'right'});
       yy += 10;
       if (!outside && day) for (const it of day.items) {
-        yy += RH; const c = itemCat(it, day); pg.rect(x + 3, yy - 5.6, 1.6, 6.4, hexRgb(DEFAULT_CAT_COLORS[c]));
+        yy += RH; const c = itemCat(it, day), wo = wbOz(it);
+        if (wo) pg.rect(x + 2.4, yy - 6, cw - 4.8, RH - 0.9, [253, 228, 238], WB_RGB, 0.8); // weighted ball: the whole row is outlined in magenta
+        pg.rect(x + 3, yy - 5.6, 1.6, 6.4, hexRgb(DEFAULT_CAT_COLORS[c]));
         { const vr = opt.velo ? bandRange(bandFor(it, day)) : null, vs = vr ? `${vr[0]}-${vr[1]}` : '', vw = vs ? tw(vs, 5, true) + 3 : 0;
-          const aw = cR - cA - 11 - vw, nm = actFit(it, day, 5.8, aw), fs = tw(nm, 5.8) <= aw ? 5.8 : 5.1; pg.text(cA, yy, nm, {size: fs, w: aw});
+          const wt = wo ? `${wo}oz` : '', ww = wt ? tw(wt, 4.8, true) + 8 : 0;
+          const aw = cR - cA - 11 - vw - ww; let nm = actFit(it, day, 5.8, aw);
+          if (wo && tw(nm, 5.8, true) > aw) nm = nm.replace(/^Catch /, '').replace(/^Long toss /, 'LT '); // short name so the weight tag fits
+          if (wo && tw(nm, 5.8, true) > aw) nm = nm.replace(/ ft$/, '');
+          const fs = tw(nm, 5.8, !!wo) <= aw ? 5.8 : 5.1; pg.text(cA, yy, nm, {size: fs, w: aw, bold: !!wo});
+          if (wt) pg.chip(cA + Math.min(tw(nm, fs, true), aw) + 2, yy - 5.5, wt, WB_RGB, [255, 255, 255], 4.8);
           if (vs) pg.text(cR - 12, yy, vs, {size: 5, bold: true, color: [31, 98, 176], align: 'right'}); }
         pg.text(cR, yy, it.kind === 'game' ? `${+it.pitches || 0}p` : String(it.kind === 'ball' ? effN(it, day) : +it.n || 0), {size: 6, bold: true, align: 'right'});
         pg.text(cI, yy, it.kind === 'game' ? '' : String(it.i ?? '-'), {size: 6, align: 'right'});
@@ -3719,7 +3749,7 @@ function pvItems(day, d) {
     const mtBox = mt ? `<div class="pv-mt">🎯 Mode target <b>${mt.mph} mph</b><small>Most of your ${modeWho(mk)} ${mk === 'cp' ? '' : 'in ' + esc(MODE_LABEL[mk].toLowerCase()) + ' '}today should land here.</small></div>` : '';
     const sv = subValue(it, c);
     const detail = isPlyoCat(c) ? `${esc(it.name)} · ${esc((BALL_LABEL[it.ball] || it.ball).replace(/ \d+ g$/, ''))}` : SUBTYPES[c] ? esc(BAND_LABEL[sv] || sv) : '';
-    const oz = it.kind === 'ball' && it.oz && it.oz !== 5 ? ` · ${it.oz} oz` : '';
+    const oz = wbTag(wbOz(it));
     let count;
     if (it.kind === 'game') count = `<b>${+it.pitches || 0}</b><small>pitches${it.ups ? ` · ${it.ups} inn` : ''}</small>`;
     else if (it.perUp) { const u = upsFor(day, c); count = `<b>${effN(it, day)}</b><small>${+it.n || 0} per ${c === 'gw' ? 'inning' : 'up'} × ${u}</small>`; }
@@ -3727,7 +3757,7 @@ function pvItems(day, d) {
     const inten = it.kind === 'game' || it.i === null || it.i === undefined ? '' : `<span class="pv-int">Intensity ${it.i}</span> <span class="muted">${esc(INT_DESC[it.i] || '')}</span>`;
     const fill = needsFill(it) ? '<div class="pv-fill">⚠ Warmup count to be set by your coach</div>' : '';
     const vb = !d || pvShowVT(d) ? vtFor(it, day) : ''; const velo = vb ? `<div class="pv-velo">↔️ ${vb}</div>` : '';
-    return `${first ? `<div class="pv-cat"><i class="sw" style="background:${CTX_BY[c].color}"></i>${esc(CTX_BY[c].label)}</div>` : ''}${mtBox}<div class="pv-row" style="border-left-color:${CTX_BY[c].color}"><div class="pv-l">${detail || oz ? `<div class="pv-what">${detail}${oz}</div>` : ''}${inten ? `<div class="pv-i">${inten}</div>` : ''}${velo}${fill}</div><div class="pv-n">${count}</div></div>`;
+    return `${first ? `<div class="pv-cat"><i class="sw" style="background:${CTX_BY[c].color}"></i>${esc(CTX_BY[c].label)}</div>` : ''}${mtBox}<div class="pv-row${wbOz(it) ? ' wbrow' : ''}" style="border-left-color:${CTX_BY[c].color}"><div class="pv-l">${detail || oz ? `<div class="pv-what">${detail}${oz}</div>` : ''}${inten ? `<div class="pv-i">${inten}</div>` : ''}${velo}${fill}</div><div class="pv-n">${count}</div></div>`;
   }).join('');
 }
 // How the player feels: four areas, 1-5 (5 = great), plus one note for the day
@@ -3767,7 +3797,7 @@ function pvMonthHTML() {
   let h = DOW.map((x, i) => `<div class="pm-hd">${LANG === 'es' ? ES_DOW1[i] : x.slice(0, 1)}</div>`).join('');
   for (let d = ws; d <= lastD || dow(d) !== 0; d = addDays(d, 1)) {
     const day = B.draft[d]; const act = hasActual(d) ? actualWL(d) : null; const rp = selfReports.has(d);
-    h += `<button type="button"${kdTitle(d)} class="pm-cell ${kdClass(d)} ${d.slice(0, 7) !== m ? 'out' : ''} ${d === pvToday() ? 'today' : ''}" data-pvd="${d}"><span class="pm-dn">${+d.slice(8)}</span>${day ? `<span class="pm-t ${typeClass(day.type)}">${esc(TYPE_ABBR[day.type] || day.type)}</span>` : ''}${day && day.note ? '<span class="pm-note"></span>' : ''}${teamNote(d) ? '<span class="pm-tnote"></span>' : ''}<span class="pm-wl">${dayPlanWL(day) ? kfmt(dayPlanWL(day)) : ''}</span>${act !== null ? `<span class="pm-act">${rp && !DEVICE_DATES.has(d) ? '✓ ' : ''}${kfmt(act)}</span>` : ''}</button>`;
+    h += `<button type="button"${kdTitle(d)} class="pm-cell ${kdClass(d)} ${d.slice(0, 7) !== m ? 'out' : ''} ${d === pvToday() ? 'today' : ''}" data-pvd="${d}"><span class="pm-dn">${+d.slice(8)}</span>${day ? `<span class="pm-t ${typeClass(day.type)}">${esc(TYPE_ABBR[day.type] || day.type)}</span>` : ''}${wbShort(day) ? `<span class="wbdot" title="Weighted ball">⚖ ${wbShort(day)}</span>` : ''}${day && day.note ? '<span class="pm-note"></span>' : ''}${teamNote(d) ? '<span class="pm-tnote"></span>' : ''}<span class="pm-wl">${dayPlanWL(day) ? kfmt(dayPlanWL(day)) : ''}</span>${act !== null ? `<span class="pm-act">${rp && !DEVICE_DATES.has(d) ? '✓ ' : ''}${kfmt(act)}</span>` : ''}</button>`;
     if (dow(d) === 6 && d >= lastD) break;
   }
   return `<div class="pv-card"><div class="pv-mnav"><button type="button" id="pm-prev" aria-label="Previous month">‹</button><b>${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][+m.slice(5) - 1]} ${m.slice(0, 4)}</b><button type="button" id="pm-next" aria-label="Next month">›</button></div><div class="pm-grid">${h}</div><p class="muted" style="font-size:12px;margin:8px 0 0">Top number: planned units. Bottom: actual (✓ = your report). Tap a day to open it.</p></div>`;
@@ -3836,13 +3866,14 @@ function renderPlayerInner() {
     ${missed.length && !PV.reporting ? `<div class="pv-card pv-missed"><b>⚠ ${missed.length} day${missed.length === 1 ? '' : 's'} not logged yet</b><div class="chiprow">${missed.slice(0, 8).map(x => `<button type="button" class="chip-opt pv-log" data-pvlog="${x}">${DOW[dow(x)]} ${nice(x)}</button>`).join('')}</div></div>` : ''}
     <div class="pv-nav"><button type="button" id="pv-prev" aria-label="Previous day">‹</button><div class="pv-date"><div class="pv-dow">${today ? 'Today' : DOW[dow(d)]}</div><div class="pv-dd">${DOW[dow(d)]} ${nice(d)}</div></div><button type="button" id="pv-next" aria-label="Next day">›</button></div>
     ${today ? '' : '<div style="text-align:center;margin:-4px 0 10px"><button type="button" class="ghost" id="pv-today">Back to today</button></div>'}
-    <div class="pv-strip">${week.map(x => { const dd = B.draft[x]; return `<button type="button" class="pv-sd ${x === d ? 'on' : ''}" data-pv="${x}"><span>${dowL(x)}</span><b>${+x.slice(8)}</b><i class="${dd ? typeClass(dd.type) : ''}">${dd ? esc(TYPE_ABBR[dd.type] || dd.type) : ''}</i></button>`; }).join('')}</div>
+    <div class="pv-strip">${week.map(x => { const dd = B.draft[x]; return `<button type="button" class="pv-sd ${x === d ? 'on' : ''}" data-pv="${x}"><span>${dowL(x)}</span><b>${+x.slice(8)}</b><i class="${dd ? typeClass(dd.type) : ''}">${dd ? esc(TYPE_ABBR[dd.type] || dd.type) : ''}</i>${wbShort(dd) ? `<em class="wbdot" title="Weighted ball">⚖ ${wbShort(dd)}</em>` : ''}</button>`; }).join('')}</div>
     <div class="pv-card">
       <div class="pv-head"><span class="pv-type ${day ? typeClass(day.type) : ''}">${esc(day ? (day.type || 'Planned') : 'Nothing planned')}</span>${lab ? `<span class="pv-opp">${esc(lab)}${dayTime(d) ? ` · ${esc(dayTime(d))}` : ''}</span>` : ''}</div>
       ${stats}
       ${teamNote(d) ? `<div class="pv-tnote">📌 ${esc(teamNote(d))}</div>` : ''}
       ${day && day.note ? `<div class="pv-note">📝 ${esc(day.note)}</div>` : ''}
       ${ml ? `<div class="pv-mound">${ml.split('\\n').map(esc).join('<br>')}</div>` : ''}
+      ${dayWB(day).length ? `<div class="pv-wbban"><b>⚖ Weighted ball today</b>${dayWB(day).map(w => `${w.n} throws with a ${w.oz} oz ball`).join(' · ')}<small>Not the normal 5 oz baseball: ${dayWB(day).every(w => w.oz > 5) ? 'heavier' : dayWB(day).every(w => w.oz < 5) ? 'lighter' : 'different weights'}. Make sure you have the right ball.</small></div>` : ''}
       ${day && day.items.length ? pvItems(day, d) : '<p class="muted">No throwing planned. Rest up.</p>'}
       ${planN ? `<div class="pv-total pv-split">${[['z', 'Plyo warmup, 60 mph and below'], ['wu', 'Plyo warmup, above 60 mph'], ['o', 'All other throws']].filter(([k]) => k === 'o' || psp[k + 'N']).map(([k, l]) => `<span>${l}</span><span class="pv-tn"><b>${psp[k + 'N']}</b></span>`).join('')}${psp.zN || psp.wuN ? `<span class="pv-sum">Total throws</span><span class="pv-tn pv-sum"><b>${planN}</b></span>` : ''}</div>` : ''}
     </div>
@@ -4219,7 +4250,7 @@ const ES_PHRASES = [
   ['above', 'por encima'], ['below', 'por debajo'],
   // the PDF
   ['NEW YORK YANKEES - WORKLOAD PLAN', 'NEW YORK YANKEES - PLAN DE CARGA'], ['WK', 'SEM'], ['wk', 'sem'], ['SUN', 'DOM'], ['MON', 'LUN'], ['TUE', 'MAR'], ['WED', 'MIÉ'], ['THU', 'JUE'], ['FRI', 'VIE'], ['SAT', 'SÁB'],
-  ['Key date, not confirmed', 'Fecha clave, sin confirmar'], ['First Spring Training game', 'Primer juego de primavera'], ['Opening Day', 'Día inaugural'], ['Pitchers Report', 'Llegada de lanzadores'], ['Pitchers report', 'Llegada de lanzadores'], ['Spring Training starts (date not set yet)', 'Inicio de primavera (fecha por definir)'], ['Key date', 'Fecha clave'], ['Team note (schedule sheet)', 'Nota del equipo (hoja del calendario)'], ['Team note', 'Nota del equipo'], ['Pitcher note', 'Nota del lanzador'], ['Note', 'Nota'],
+  ['Key date, not confirmed', 'Fecha clave, sin confirmar'], ['First Spring Training game', 'Primer juego de primavera'], ['⚖ Weighted ball today', '⚖ Pelota con peso hoy'], ['Weighted ball today', 'Pelota con peso hoy'], ['Weighted ball', 'Pelota con peso'], ['= weighted baseball, not the normal 5 oz', '= pelota con peso, no la normal de 5 oz'], ['Opening Day', 'Día inaugural'], ['Pitchers Report', 'Llegada de lanzadores'], ['Pitchers report', 'Llegada de lanzadores'], ['Spring Training starts (date not set yet)', 'Inicio de primavera (fecha por definir)'], ['Key date', 'Fecha clave'], ['Team note (schedule sheet)', 'Nota del equipo (hoja del calendario)'], ['Team note', 'Nota del equipo'], ['Pitcher note', 'Nota del lanzador'], ['Note', 'Nota'],
   ['= mound work: 1 up, 15 pitches', '= trabajo de montículo: 1 tanda, 15 lanzamientos'], ['ACTIVITY · MPH', 'ACTIVIDAD · MPH'], ['ACTIVITY', 'ACTIVIDAD'], ['WORKLOAD UNITS', 'UNIDADES DE CARGA'], ['UNITS', 'UNIDADES'],
   ['ACWR before 28 days of throwing (no alerts yet)', 'ACWR antes de 28 días lanzando (todavía sin alertas)'],
   ['Daily workload units: actual to date, then the plan (lighter). ACWR = 9-day ÷ 28-day EWMA, right axis.', 'Unidades de carga diarias: lo real hasta hoy y luego el plan (más claro). ACWR = EWMA de 9 días ÷ 28 días, eje derecho.'],
@@ -4231,6 +4262,13 @@ const ES_PHRASES = [
   ...Object.entries(ES_MONTH), ...Object.entries(ES_DOW),
 ];
 const ES_RULES = [
+  [/\b(Heavy|Light) ball ([\d.]+) oz\b/g, (m, h, n) => `Pelota ${h === 'Heavy' ? 'pesada' : 'ligera'} ${n} oz`],
+  [/^([\d.]+ OZ(?: \+ [\d.]+ OZ)*) BALL$/, (m, o) => `PELOTA ${o}`], [/^BALLS ([\d.]+ OZ(?: \+ [\d.]+ OZ)+)$/, (m, o) => `PELOTAS ${o}`],
+  [/\b(HEAVY|LIGHT) BALL ([\d.]+) OZ\b/g, (m, h, n) => `PELOTA ${h === 'HEAVY' ? 'PESADA' : 'LIGERA'} ${n} OZ`],
+  [/\b(\d+) throws with a ([\d.]+) oz ball\b/g, (m, n, o) => `${n} tiros con pelota de ${o} oz`],
+  [/^Not the normal 5 oz baseball: (heavier|lighter|different weights)\. Make sure you have the right ball\.$/, (m, w) => `No es la pelota normal de 5 oz: ${({heavier: 'más pesada', lighter: 'más ligera', 'different weights': 'pesos distintos'})[w]}. Asegúrate de tener la pelota correcta.`],
+  [/^Weighted ball: (.+)$/, (m, r) => `Pelota con peso: ${r.replace(/throws/g, 'tiros')}`],
+  [/^Weighted baseball: ([\d.]+) oz \(normal is 5 oz\)$/, (m, n) => `Pelota con peso: ${n} oz (la normal es de 5 oz)`],
   [/\b(?:(Sun|Mon|Tue|Wed|Thu|Fri|Sat) )?(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2})(?:, (\d{4}))?\b/g, (m, w, mo, d, yr) => `${w ? ES_DOW[w] + ' ' : ''}${d} ${ES_MON[mo]}${yr ? ' ' + yr : ''}`],
   [/\bACWR (above|below) ([\d.]+) on (\d+) days?\b/g, (m, w, v, n) => `ACWR ${w === 'above' ? 'por encima de' : 'por debajo de'} ${v} en ${n} día${n === '1' ? '' : 's'}`],
   [/\bACWR within ([\d.]+)–([\d.]+) on every day in this range\b/g, (m, a, b) => `ACWR entre ${a} y ${b} todos los días de este rango`],
