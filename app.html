@@ -4344,7 +4344,28 @@ async function post(body) {
 }
 /* Calls made within a few milliseconds of each other go to the server together */
 let queue = [], timer = null;
-function call(action, args) { return new Promise((res, rej) => { queue.push({action, args: args || {}, res, rej}); if (!timer) timer = setTimeout(flush, 25); }); }
+function send(action, args) { return new Promise((res, rej) => { queue.push({action, args: args || {}, res, rej}); if (!timer) timer = setTimeout(flush, 25); }); }
+/* Speed: the page remembers which sheets and lists it read when it opened, and next time asks for them in the
+   same trip to the server as the sign-in check, so opening takes one trip instead of two. */
+const PRE = new Map(), BOOT_KEY = 'pw-boot-calls'; let bootLog = null;
+const preKey = (action, args) => action + '|' + JSON.stringify(args || {});
+function call(action, args) {
+  const k = preKey(action, args);
+  if (PRE.has(k)) { const p = PRE.get(k); PRE.delete(k); return p; }
+  if (bootLog && (action === 'values' || action === 'list')) bootLog.push({action, args: args || {}});
+  return send(action, args);
+}
+function prefetch(pid) {
+  let saved = []; try { saved = JSON.parse(localStorage.getItem(BOOT_KEY) || '[]'); } catch (e) {}
+  if (!Array.isArray(saved)) return;
+  saved.slice(0, 60).forEach(c => { if (!c || (c.action !== 'values' && c.action !== 'list')) return;
+    const args = JSON.parse(JSON.stringify(c.args || {}).split('{PID}').join(pid)); const p = send(c.action, args); p.catch(() => {}); PRE.set(preKey(c.action, args), p); });
+}
+function learnBootCalls(pid) { // what the page asked for in its first seconds, with the pitcher id left open
+  bootLog = []; setTimeout(() => { const log = bootLog; bootLog = null; PRE.clear();
+    if (!log.length) return; const seen = new Set(), out = [];
+    log.forEach(c => { const a = JSON.parse(JSON.stringify(c.args).split('__' + pid + '"').join('__{PID}"')); const k = preKey(c.action, a); if (!seen.has(k)) { seen.add(k); out.push({action: c.action, args: a}); } });
+    try { localStorage.setItem(BOOT_KEY, JSON.stringify(out)); } catch (e) {} }, 6000); }
 async function flush() {
   const batch = queue; queue = []; timer = null;
   let r;
@@ -4409,7 +4430,7 @@ async function boot() {
   let me, early = null, guess = '';
   try { guess = localStorage.getItem('wl-pitcher') || ''; } catch (e) {}
   // ask for the last pitcher's data in the same request as "who am I": one trip to the server instead of two
-  if (guess) { early = call('pitcherData', {pitcherId: guess}); early.catch(() => {}); }
+  if (guess) { early = call('pitcherData', {pitcherId: guess}); early.catch(() => {}); prefetch(guess); }
   try { me = await call('me'); } catch (e) { return gate(e.code === 'network' ? e.message : ''); }
   ME = me;
   if (!me.pitchers.length) { $('gate-load').hidden = true; $('gate-msg').textContent = `Signed in as ${me.email}, but no pitchers are assigned to you yet. Ask the admin to add you on the Assignments tab.`; return; }
@@ -4418,6 +4439,8 @@ async function boot() {
   let D;
   try { D = (early && pid === guess) ? await early.catch(() => call('pitcherData', {pitcherId: pid})) : await call('pitcherData', {pitcherId: pid}); } catch (e) { $('gate-load').hidden = true; $('gate-msg').textContent = e.message || 'Could not load the data.'; return; }
   try { localStorage.setItem('wl-pitcher', pid); } catch (e) {}
+  if (pid !== guess) PRE.clear();
+  learnBootCalls(pid);
   window.__LIVE = {role: me.role, pitchers: me.pitchers, pitcher: pid, me};
   const root = document.createElement('div'); root.id = 'app-root';
   root.appendChild($('app-markup').content.cloneNode(true));
