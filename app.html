@@ -422,6 +422,12 @@ select.f-type.none { color: var(--muted); border-style: dashed; }
 .cell .acr { font-size: 11px; color: var(--muted); } .cell .acr b { color: var(--ink); }
 .cell .acr b.over { color: var(--bad); } .cell .acr b.under { color: var(--warn); }
 .cell .mline { color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .02em; }
+/* game and Live BP pitches stand out from the bullpen: bold, darker, a touch larger (Builder, hover bubble, Player tab) */
+.cell .mline .gpl { color: var(--ink); font-weight: 800; font-size: 1.08em; }
+.tip .gpl { color: #fff; font-weight: 800; font-size: 1.08em; }
+.tip tr.gprow td { color: #fff; font-weight: 800; }
+.pv-row.gprow .pv-what, .pv-row.gprow .pv-r b { font-weight: 800; color: var(--ink); } .pv-row.gprow .pv-what { font-size: 1.08em; letter-spacing: .02em; }
+.pv-row.gprow { background: color-mix(in srgb, var(--ink) 7%, transparent); border-radius: 6px; padding-top: 6px; padding-right: 8px; }
 .cell .cbody { margin-top: auto; }
 .cell .wl { margin-top: auto; display: flex; justify-content: space-between; gap: 4px; font-size: 11.5px; }
 .cell .wl b { font-weight: 600; }
@@ -2388,6 +2394,18 @@ function weekColHTML(w) {
 }
 const MOUND_LABEL = {'Touch & Feel': 'T&F', 'Side': 'SIDE', 'Live BP': 'LIVE BP', 'Game': 'GAME', 'Rehab Game': 'REHAB GAME'};
 // Mound summary line, e.g. "SIDE –/25": ups / pitches (ups aren't in the builder yet, so "–")
+/* the mound line split into its parts, with the game (or Live BP) part marked so it can stand out from the bullpen */
+function mlSegs(day) { const L = moundLine(day); if (!L) return []; const lines = L.split('\n');
+  const g = day.items.some(it => itemCat(it, day) === 'gp'), bull = day.items.some(it => itemCat(it, day) === 'gbp');
+  return lines.map((t, i) => ({t, g: g && i === (bull ? 1 : 0)})); }
+const GP_STYLE = 'A';
+const GP_INK = [23, 32, 29];
+function pdfMLW(segs, size) { const gs = size + 0.8; return segs.reduce((a, sg, i) => a + (i ? tw('·', size, true) + 4.5 : 0) + (sg.g ? (GP_STYLE === 'B' ? tw(sg.t, size, true) + 5 : tw(sg.t, gs, true)) : tw(sg.t, size, true)), 0); }
+function pdfML(pg, x, y, segs, size) { const gs = size + 0.8; let cx = x;
+  segs.forEach((sg, i) => { if (i) { const sw = tw('·', size, true) + 4.5; pg.text(cx + sw / 2, y, '·', {size, bold: true, color: GREY, align: 'center'}); cx += sw; }
+    if (sg.g && GP_STYLE === 'B') cx += pg.chip(cx, y - size - 0.9, sg.t, [12, 35, 64], [255, 255, 255], size);
+    else cx += pg.text(cx, y, sg.t, {size: sg.g ? gs : size, bold: true, color: sg.g ? GP_INK : GREY}); });
+  return cx - x; }
 function moundLine(day) {
   if (!day) return '';
   let mound = 0, bull = 0, game = 0, hasGame = false, mUps = 0, gUps = 0, bUps = 0, tf = true;
@@ -2402,8 +2420,8 @@ function moundLine(day) {
 }
 function dayPlanTip(d, day) {
   if (!day || !day.items.length) return `<b>${DOW[dow(d)]} ${nice(d)}</b> · ${esc(day ? (day.type || 'No day type') : 'Nothing planned')}<br>No throws planned.`;
-  const ml = moundLine(day).replace(/\n/g, ' · ');
-  return `${teamNote(d) ? `<div class="tip-tnote">📌 ${esc(teamNote(d))}</div>` : ''}<b>${DOW[dow(d)]} ${nice(d)}</b> · ${esc(day.type || 'No day type')}${ml ? ` · ${esc(ml)}` : ''}${planRowsTable(day, d)}`;
+  const ml = mlSegs(day).map(g => g.g ? `<b class="gpl">${esc(g.t)}</b>` : esc(g.t)).join(' · ');
+  return `${teamNote(d) ? `<div class="tip-tnote">📌 ${esc(teamNote(d))}</div>` : ''}<b>${DOW[dow(d)]} ${nice(d)}</b> · ${esc(day.type || 'No day type')}${ml ? ` · ${ml}` : ''}${planRowsTable(day, d)}`;
 }
 const TIP_HEAD = '<thead><tr><th>Throw</th><th>Detail</th><th style="text-align:right">Ups</th><th style="text-align:right">Throws</th><th style="text-align:right">Int</th><th style="text-align:right">WL units</th></tr></thead>';
 /* One line per throw, as on the Builder calendar */
@@ -2419,7 +2437,7 @@ function planRowsTable(day, d) {
     const vt = vtFor(it, day); const tg = vt ? ` <span class="tip-vt">↔️ ${vt}</span>` : '';
     const ups = it.kind === 'game' ? (it.ups ? `${it.ups} inn` : '') : (c === 'mp' || c === 'gbp') && it.ups ? `${it.ups} up${it.ups === 1 ? '' : 's'}` : '';
     const n = it.kind === 'game' ? `${+it.pitches || 0}p` : it.perUp ? `${+it.n || 0} × ${upsFor(day, c)} = ${effN(it, day)}` : (+it.n || 0);
-    const tr = `<tr${first ? '' : ' class="cont"'}><td>${sw}${first ? esc(CTX_BY[c].label) : ''}</td><td>${detail}${oz}${tg}</td><td style="text-align:right">${ups}</td><td style="text-align:right">${n}</td><td style="text-align:right">${it.kind === 'game' ? '' : (it.i ?? '–')}</td><td style="text-align:right">${fmt(itemWL(it, day))}</td></tr>`;
+    const tr = `<tr class="${first ? '' : 'cont'}${c === 'gp' ? ' gprow' : ''}"><td>${sw}${first ? esc(CTX_BY[c].label) : ''}</td><td>${detail}${oz}${tg}</td><td style="text-align:right">${ups}</td><td style="text-align:right">${n}</td><td style="text-align:right">${it.kind === 'game' ? '' : (it.i ?? '–')}</td><td style="text-align:right">${fmt(itemWL(it, day))}</td></tr>`;
     const kk = keys[ii], tgt = SHOW_MT && d && kk && lastOf[kk] === ii ? targetFor(kk, d, day.type) : null;
     return tr + (tgt ? mtRowHTML(kk, tgt, 5) : '');
   }).join('');
@@ -2468,7 +2486,7 @@ function renderCalendar() {
       h += `<div class="cell ${d.slice(0, 7) !== B.month ? 'out' : ''} ${d === B.sel ? 'sel' : ''} ${selSet.has(d) ? 'insel' : ''} ${clipSet.has(d) ? 'clip' : ''} ${day && day.note ? 'hasnote' : ''} ${teamNote(d) ? 'hastn' : ''} ${kdClass(d)}" data-cal="${d}" draggable="true" tabindex="0" role="button" aria-label="Edit ${nice(d)}${KEY_DATES.get(d) ? ' · ' + esc(KEY_DATES.get(d).label) : ''}">
         <div class="top"><span class="dn ${d === TODAY ? 'today' : ''}"${kdTitle(d)}>${+d.slice(8)}</span>${lab ? `<span class="opp ${isLive(d) ? 'live' : ''}">${esc(lab)}</span>` : ''}</div>
         <button type="button" class="dt cal-type ${day && day.type ? typeClass(day.type) : 'none'}" data-ct="${d}" aria-haspopup="menu" aria-label="Day type for ${nice(d)}: ${esc(day && day.type ? day.type : 'none')}" title="Pick the day type (Backspace clears it)">${esc(day && day.type ? day.type : '+ type')}</button>
-        ${moundLine(day) ? `<div class="mline"${day && day.items.length ? ` data-tip="${esc(dayPlanTip(d, day))}"` : ''}>${moundLine(day).split('\n').map(esc).join('<br>')}</div>` : ''}
+        ${moundLine(day) ? `<div class="mline"${day && day.items.length ? ` data-tip="${esc(dayPlanTip(d, day))}"` : ''}>${mlSegs(day).map(g => g.g ? `<b class="gpl">${esc(g.t)}</b>` : esc(g.t)).join('<br>')}</div>` : ''}
         ${teamNote(d) ? `<div class="tnote" title="Team note (schedule sheet): ${esc(teamNote(d))}">📌 ${esc(teamNote(d))}</div>` : ''}
         ${day && day.note ? `<div class="cnote" title="${esc(day.note)}">📝 ${esc(day.note)}</div>` : ''}
         ${(() => { const rp = selfReports.get(d); const lo = rp ? feelLow(rp.feel) : []; return lo.length ? `<div class="feelflag" title="Player reported${rp.feelNote ? `: ${esc(rp.feelNote)}` : ''}">⚠ ${esc(lo.join(' · '))}</div>` : ''; })()}
@@ -3527,7 +3545,7 @@ function pdfCalendarPages(from, to, opt) {
   /* how tall a day needs to be, so a long pitcher note is shown in full and its week row grows to fit */
   const needDay = d => { if (d < from || d > to) return 0; const day = B.draft[d]; let n = 11;
     const ml = moundLine(day).split('\n').join(' · '), chipW = day && day.type ? tw(day.type, 6.3, true) + 6 : 0;
-    if (ml && chipW && tw(ml, 5.9, true) <= cwC - chipW - 10) n += 11.5; else { if (chipW) n += 11.5; if (ml) n += 8; }
+    if (ml && chipW && pdfMLW(mlSegs(day), 5.9) <= cwC - chipW - 10) n += 11.5; else { if (chipW) n += 11.5; if (ml) n += 8; }
     if (dayWB(day).length) n += 10.5;
     if (SHOW_MT && day && dayModeKeys(d, day).some(k => targetFor(k, d, day.type))) n += 8;
     const tn = opt.notes ? teamNote(d) : '', pn = opt.notes && day ? (day.note || '') : '';
@@ -3559,8 +3577,9 @@ function pdfCalendarPages(from, to, opt) {
         let yy = y + 11;
         const ml = outside ? '' : moundLine(day).split('\n').join(' · '); let chipW = 0;
         if (day && day.type && !outside) { const [bg, fg] = TYPE_COLORS[day.type] || ['#eaeeea', '#17201d']; chipW = pg.chip(x + 3, yy, day.type, hexRgb(bg), hexRgb(fg), 6.3, cw - 6); }
-        if (ml && chipW && tw(ml, 5.9, true) <= cw - chipW - 10) { pg.text(x + chipW + 6, yy + 7.2, ml, {size: 5.9, bold: true, color: GREY}); yy += 11.5; }
-        else { if (chipW) yy += 11.5; if (ml && yy + 7 <= y + rh) { pg.text(x + 3.5, yy + 6, ml, {size: 5.9, bold: true, color: GREY, w: cw - 7}); yy += 8; } }
+        const sg = outside ? [] : mlSegs(day);
+        if (ml && chipW && pdfMLW(sg, 5.9) <= cw - chipW - 10) { pdfML(pg, x + chipW + 6, yy + 7.2, sg, 5.9); yy += 11.5; }
+        else { if (chipW) yy += 11.5; if (ml && yy + 7 <= y + rh) { if (pdfMLW(sg, 5.9) <= cw - 7) pdfML(pg, x + 3.5, yy + 6.3, sg, 5.9); else pg.text(x + 3.5, yy + 6, ml, {size: 5.9, bold: true, color: GREY, w: cw - 7}); yy += 8; } }
         { const wb = outside ? [] : dayWB(day); if (wb.length && yy + 8 <= y + rh) { const t = wb.length === 1 ? wbName(wb[0].oz).toUpperCase() : 'BALLS ' + wb.map(w => w.oz + ' OZ').join(' + ');
             pg.chip(x + 3, yy, t, WB_RGB, [255, 255, 255], 5.9, cw - 6); yy += 10.5; } }
         { const mt = !SHOW_MT || outside || !day ? '' : dayModeKeys(d, day).map(k => { const t = targetFor(k, d, day.type); return t ? `${MT_CAL[k]} ${t.mph}` : ''; }).filter(Boolean).join(' · ');
@@ -3655,10 +3674,10 @@ function pdfWeekPages(from, to, opt) {
           const aw = cR - cA - 11 - vw - ww; let nm = actFit(it, day, 5.8, aw);
           if (wo && tw(nm, 5.8, true) > aw) nm = nm.replace(/^Catch /, '').replace(/^Long toss /, 'LT '); // short name so the weight tag fits
           if (wo && tw(nm, 5.8, true) > aw) nm = nm.replace(/ ft$/, '');
-          const fs = tw(nm, 5.8, !!wo) <= aw ? 5.8 : 5.1; pg.text(cA, yy, nm, {size: fs, w: aw, bold: !!wo});
+          const gpr = c === 'gp', fs = gpr ? (tw(nm, 6.4, true) <= aw ? 6.4 : 5.8) : tw(nm, 5.8, !!wo) <= aw ? 5.8 : 5.1; pg.text(cA, yy, nm, {size: fs, w: aw, bold: !!wo || gpr, color: gpr ? GP_INK : undefined});
           if (wt) pg.chip(cA + Math.min(tw(nm, fs, true), aw) + 2, yy - 5.5, wt, WB_RGB, [255, 255, 255], 4.8);
           if (vs) pg.text(cR - 12, yy, vs, {size: 5, bold: true, color: [31, 98, 176], align: 'right'}); }
-        pg.text(cR, yy, it.kind === 'game' ? `${+it.pitches || 0}p` : String(it.kind === 'ball' ? effN(it, day) : +it.n || 0), {size: 6, bold: true, align: 'right'});
+        pg.text(cR, yy, it.kind === 'game' ? `${+it.pitches || 0}p` : String(it.kind === 'ball' ? effN(it, day) : +it.n || 0), {size: c === 'gp' ? 6.6 : 6, bold: true, align: 'right', color: c === 'gp' ? GP_INK : undefined});
         pg.text(cI, yy, it.kind === 'game' ? '' : String(it.i ?? '-'), {size: 6, align: 'right'});
         pg.text(cU, yy, fmt(itemWL(it, day)), {size: 6, color: GREY, align: 'right'});
       }
@@ -3800,7 +3819,7 @@ function pvItems(day, d) {
     const inten = it.kind === 'game' || it.i === null || it.i === undefined ? '' : `<span class="pv-int">Intensity ${it.i}</span> <span class="muted">${esc(INT_DESC[it.i] || '')}</span>`;
     const fill = needsFill(it) ? '<div class="pv-fill">⚠ Warmup count to be set by your coach</div>' : '';
     const vb = !d || pvShowVT(d) ? vtFor(it, day) : ''; const velo = vb ? `<div class="pv-velo">↔️ ${vb}</div>` : '';
-    return `${first ? `<div class="pv-cat"><i class="sw" style="background:${CTX_BY[c].color}"></i>${esc(CTX_BY[c].label)}</div>` : ''}${mtBox}<div class="pv-row${wbOz(it) ? ' wbrow' : ''}" style="border-left-color:${CTX_BY[c].color}"><div class="pv-l">${detail || oz ? `<div class="pv-what">${detail}${oz}</div>` : ''}${inten ? `<div class="pv-i">${inten}</div>` : ''}${velo}${fill}</div><div class="pv-n">${count}</div></div>`;
+    return `${first ? `<div class="pv-cat"><i class="sw" style="background:${CTX_BY[c].color}"></i>${esc(CTX_BY[c].label)}</div>` : ''}${mtBox}<div class="pv-row${wbOz(it) ? ' wbrow' : ''}${c === 'gp' ? ' gprow' : ''}" style="border-left-color:${CTX_BY[c].color}"><div class="pv-l">${c === 'gp' ? `<div class="pv-what">${day.type === 'Live BP' ? 'LIVE BP PITCHES' : 'GAME PITCHES'}</div>` : detail || oz ? `<div class="pv-what">${detail}${oz}</div>` : ''}${inten ? `<div class="pv-i">${inten}</div>` : ''}${velo}${fill}</div><div class="pv-n">${count}</div></div>`;
   }).join('');
 }
 // How the player feels: four areas, 1-5 (5 = great), plus one note for the day
@@ -4293,7 +4312,7 @@ const ES_PHRASES = [
   ['above', 'por encima'], ['below', 'por debajo'],
   // the PDF
   ['NEW YORK YANKEES - WORKLOAD PLAN', 'NEW YORK YANKEES - PLAN DE CARGA'], ['WK', 'SEM'], ['wk', 'sem'], ['SUN', 'DOM'], ['MON', 'LUN'], ['TUE', 'MAR'], ['WED', 'MIÉ'], ['THU', 'JUE'], ['FRI', 'VIE'], ['SAT', 'SÁB'],
-  ['Key date, not confirmed', 'Fecha clave, sin confirmar'], ['First Spring Training game', 'Primer juego de primavera'], ['⚖ Weighted ball today', '⚖ Pelota con peso hoy'], ['Weighted ball today', 'Pelota con peso hoy'], ['Weighted ball', 'Pelota con peso'], ['Light', 'Claro'], ['Projected throws', 'Tiros proyectados'], ['Projected WL units', 'Unidades de carga proyectadas'], ['Dark', 'Oscuro'], ['= weighted baseball, not the normal 5 oz', '= pelota con peso, no la normal de 5 oz'], ['Opening Day', 'Día inaugural'], ['Pitchers Report', 'Llegada de lanzadores'], ['Pitchers report', 'Llegada de lanzadores'], ['Spring Training starts (date not set yet)', 'Inicio de primavera (fecha por definir)'], ['Key date', 'Fecha clave'], ['Team note (schedule sheet)', 'Nota del equipo (hoja del calendario)'], ['Team note', 'Nota del equipo'], ['Pitcher note', 'Nota del lanzador'], ['Note', 'Nota'],
+  ['Key date, not confirmed', 'Fecha clave, sin confirmar'], ['First Spring Training game', 'Primer juego de primavera'], ['⚖ Weighted ball today', '⚖ Pelota con peso hoy'], ['Weighted ball today', 'Pelota con peso hoy'], ['Weighted ball', 'Pelota con peso'], ['Light', 'Claro'], ['GAME PITCHES', 'LANZAMIENTOS DE JUEGO'], ['LIVE BP PITCHES', 'LANZAMIENTOS DE LIVE BP'], ['Projected throws', 'Tiros proyectados'], ['Projected WL units', 'Unidades de carga proyectadas'], ['Dark', 'Oscuro'], ['= weighted baseball, not the normal 5 oz', '= pelota con peso, no la normal de 5 oz'], ['Opening Day', 'Día inaugural'], ['Pitchers Report', 'Llegada de lanzadores'], ['Pitchers report', 'Llegada de lanzadores'], ['Spring Training starts (date not set yet)', 'Inicio de primavera (fecha por definir)'], ['Key date', 'Fecha clave'], ['Team note (schedule sheet)', 'Nota del equipo (hoja del calendario)'], ['Team note', 'Nota del equipo'], ['Pitcher note', 'Nota del lanzador'], ['Note', 'Nota'],
   ['= mound work: 1 up, 15 pitches', '= trabajo de montículo: 1 tanda, 15 lanzamientos'], ['ACTIVITY · MPH', 'ACTIVIDAD · MPH'], ['ACTIVITY', 'ACTIVIDAD'], ['WORKLOAD UNITS', 'UNIDADES DE CARGA'], ['UNITS', 'UNIDADES'],
   ['ACWR before 28 days of throwing (no alerts yet)', 'ACWR antes de 28 días lanzando (todavía sin alertas)'],
   ['Daily workload units: actual to date, then the plan (lighter). ACWR = 9-day ÷ 28-day EWMA, right axis.', 'Unidades de carga diarias: lo real hasta hoy y luego el plan (más claro). ACWR = EWMA de 9 días ÷ 28 días, eje derecho.'],
