@@ -458,6 +458,13 @@ select.f-type.none { color: var(--muted); border-style: dashed; }
 .pv-sd { all: unset; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 11px; color: var(--muted); }
 .pv-sd b { font-size: 16px; color: var(--ink); } .pv-sd i { width: 70%; height: 6px; border-radius: 3px; background: var(--sunk); }
 .pv-sd.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.build-badge { margin-top: 6px; font: inherit; font-size: 13px; background: #0C2340; color: #fff; border: 0; border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+.build-badge b { font-weight: 800; } .build-badge.none { background: transparent; color: var(--muted); border: 1px dashed var(--line); } .build-badge.ended { opacity: .55; }
+.build-badge .bnext { opacity: .8; font-size: 12px; margin-left: 4px; }
+.pv-build { border-left: 5px solid #0C2340; margin-bottom: 12px; } .pv-build .pvb-h { display: flex; gap: 8px; align-items: baseline; } .pv-build .pvb-h b { font-size: 20px; }
+.pv-build p { margin: 6px 0 0; font-size: 14px; line-height: 1.4; } .pv-build .pvb-next { margin-top: 8px; font-size: 13px; color: var(--muted); }
+.build-modal { max-width: 620px; max-height: 88vh; overflow: auto; } .build-modal .field { display: flex; flex-direction: column; gap: 3px; margin-top: 8px; } .build-modal textarea { font: inherit; }
+.build-modal .bm-def { font-size: 12.5px; margin: 4px 0 0; min-height: 1em; } .bm-hist { font-size: 12.5px; } .bm-hist td { vertical-align: top; } .bm-hist tr.cur td { background: color-mix(in srgb, #0C2340 8%, transparent); }
 .pv-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
 .pv-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
 .pv-type { font-weight: 700; font-size: 15px; padding: 4px 12px; border-radius: 16px; background: var(--sunk); }
@@ -613,6 +620,7 @@ body.live .pv-preview { display: none; }
       <h1 id="pname">Will H. Warren</h1>
       <div class="maxrow pswitch"><select id="pitcher" aria-label="Pitcher"></select><span id="padd" hidden><input type="text" id="padd-name" maxlength="40" placeholder="Test pitcher name"><button type="button" id="padd-ok">Add</button></span></div>
       <div class="meta" id="meta"></div>
+      <div id="build-line"></div>
       <div class="meta" id="sched-status" style="margin-top:2px"></div>
       <div class="meta" id="master-status" style="margin-top:2px"></div>
     </div>
@@ -791,6 +799,7 @@ body.live .pv-preview { display: none; }
 
   <section class="view" id="view-player" hidden>
     <div class="pv-preview">Preview of what a pitcher sees on their phone. Pitchers only see their own days and never the coach's planning tools or calculation details.</div>
+    <div id="pv-build"></div>
     <div class="pv" id="pv"></div>
   </section>
 
@@ -948,7 +957,9 @@ applyTypeStyles();
 const OZ = [11, 9, 7, 6, 5, 4, 3];
 /* Weighted baseballs (anything but the normal 5 oz) get one loud magenta marker everywhere: Builder, Player tab and PDF */
 const WB_HEX = '#c2185b', WB_RGB = [194, 24, 91];
-const wbOz = it => it && it.kind !== 'plyo' && it.kind !== 'game' && it.cat !== 'wb_hi' && +it.oz && +it.oz !== 5 ? +it.oz : 0; // catch play etc. only: high intensity weighted baseballs get the orange tag
+/* a regular baseball throw (catch play, mound, warmups, weighted baseballs): anything that isn't a plyo or a game. Some saved lines arrive without kind: 'ball', so never test for it directly */
+const isBall = it => !!it && it.kind !== 'plyo' && it.kind !== 'game';
+const wbOz = it => isBall(it) && it.cat !== 'wb_hi' && +it.oz && +it.oz !== 5 ? +it.oz : 0; // catch play etc. only: high intensity weighted baseballs get the orange tag
 /* Weighted baseballs (thrown at high intensity): their own drills; any weight; workload per throw like a mound throw (planned), raw velocity when measured */
 const WB_DRILLS = ['Stretch', 'Windup', 'Step Back', 'Drop Step', 'Walking Windup', 'Turn & Burn', 'Run & Gun'];
 const HI_HEX = '#f57c00', HI_RGB = [245, 124, 0];
@@ -1077,6 +1088,24 @@ const groupOf = d => isLive(d) ? 'Live BP' : (TYPE_GROUP[typeOf(d)] || typeOf(d)
 const LIVE = new Set(D.liveBP || []);
 const isLive = d => LIVE.has(d);
 const TODAY = (() => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; })();
+/* ---------- Build (Starter, Reliever 1+ / 2 / 2+) ----------
+   Set by any coach with a start date and a note; every change is kept (who, when). Shown to the player and on the PDF
+   through the ramp-up and until one month after Opening Day. Builds and their meanings come from the Master file's Builds tab. */
+let BUILDS = [
+  {id: 'starter', group: 'Starter', label: 'Starter', def: 'Built to start games. Pitch count and innings build with each outing during the ramp-up, with a full recovery cycle between starts. Pitch totals depend on how training progresses.'},
+  {id: 'rel_1plus', group: 'Reliever', label: '1+', def: 'Mainly a one-inning pitcher who can go back-to-back and 3 of 4 days. May also get 4 outs or two short ups. Capped around 25 pitches, 30 on rare occasions. Pitch totals depend on how training progresses.'},
+  {id: 'rel_2', group: 'Reliever', label: '2', def: 'Multi-inning pitcher built to about 35 pitches. The most flexible build: two days down preferred, but likely 2 of 3 days, with back-to-back possible. Pitch totals depend on how training progresses.'},
+  {id: 'rel_2plus', group: 'Reliever', label: '2+', def: 'Length pitcher built to about 45 pitches, and may go further. Usually 3 days off between outings; 2 days down is possible with the right pitch count and rest. Pitch totals depend on how training progresses.'}];
+let BUILD_HIST = [];
+const buildById = id => BUILDS.find(b => b.id === id) || (id ? {id, group: '', label: id, def: ''} : null);
+const buildName = b => !b ? '' : b.group && b.group.toLowerCase() !== b.label.toLowerCase() ? `${b.group} ${b.label}` : b.label;
+const buildSorted = () => [...BUILD_HIST].sort((a, b) => a.from === b.from ? String(a.savedAt).localeCompare(String(b.savedAt)) : a.from < b.from ? -1 : 1);
+function buildNow(on) { on = on || TODAY; const h = buildSorted(); let cur = null; for (const x of h) if (x.from <= on) cur = x;
+  const next = h.filter(x => x.from > on).pop() || null; return {cur, next: next && (!cur || next.build !== cur.build) ? next : null}; }
+function buildShowUntil() { // one month after Opening Day (the first solid key date labelled Opening Day on or after today's season start)
+  const od = [...KEY_DATES].filter(([d, k]) => /opening day/i.test(k.label || '')).map(([d]) => d).sort().find(d => d >= addDays(TODAY, -45));
+  return od ? addDays(od, 30) : null; }
+const buildShown = () => { const u = buildShowUntil(); return !u || TODAY <= u; };
 let schedule = new Map(); // date -> opponent label, e.g. "vs TB"
 // Team schedule, read live from the "Schedule 2026" sheet (Schedule-Rotation tab) through the viewer's Google Sheets connector
 const SCHEDS = [
@@ -1225,9 +1254,9 @@ function unitsForAcP(r, p) { if (p.fresh) return NaN; const t = p.t + 1, k9 = ew
 const upsOf = it => it.kind === 'game' ? (it.ups ?? null) : (it.ups ?? null);
 function upsFor(day, c) {
   if (!day) return 1; let s = 0;
-  if (c === 'mw') for (const x of day.items) { if (x.kind === 'ball' && (x.cat === 'mp' || (!x.cat && (x.name === 'tf'))) && +x.ups) s += +x.ups; }
+  if (c === 'mw') for (const x of day.items) { if (isBall(x) && (x.cat === 'mp' || (!x.cat && (x.name === 'tf'))) && +x.ups) s += +x.ups; }
   if (c === 'gw') for (const x of day.items) { if (x.kind === 'game' && +x.ups) s += +x.ups; }
-  if (c === 'gbw') for (const x of day.items) { if (x.kind === 'ball' && x.cat === 'gbp' && +x.ups) s += +x.ups; }
+  if (c === 'gbw') for (const x of day.items) { if (isBall(x) && x.cat === 'gbp' && +x.ups) s += +x.ups; }
   return s || 1;
 }
 function effN(it, day) { const n = +it.n || 0; return it.perUp ? n * upsFor(day, it.cat) : n; }
@@ -1246,7 +1275,7 @@ for (const p of D.plan) V1.days[p.date] = sheetDay(p);
 // Sheet import rules: Moundwork alone (no Side, Ups or Game) is a Touch & Feel day; Moundwork alongside Side is moundwork warmup
 function sheetDay(p) {
   const items = p.items.map(it => it.kind === 'plyo' ? {...it, cat: plyoCat([it.ball, it.n, it.i ?? null])} : {...it});
-  const has = n => items.some(it => it.kind === 'ball' && it.name === n);
+  const has = n => items.some(it => isBall(it) && it.name === n);
   const game = items.some(it => it.kind === 'game');
   let type = normType(p.type || 'Off');
   if (has('mound') && !has('side') && !has('ups') && !game) { type = 'Touch & Feel'; items.forEach(it => { if (it.name === 'mound') it.cat = 'mp'; }); }
@@ -1368,7 +1397,7 @@ function setupExplore() {
 /* the plan's throws and WL units for a day; with cats, only those throw types (so it lines up with the measured types) */
 function planFor(d, cats) { const day = S.b.draft && S.b.draft[d]; if (!day || !day.items.length) return null; const o = {n: 0, wl: 0};
   for (const it of day.items) { const c = itemCat(it, day); if (cats && !cats.has(c)) continue;
-    o.n += it.kind === 'game' ? (+it.pitches || 0) : it.kind === 'ball' ? effN(it, day) : (c === 'plyo_wu' && isReverse(it) ? 0 : +it.n || 0); o.wl += itemWL(it, day); }
+    o.n += it.kind === 'game' ? (+it.pitches || 0) : isBall(it) ? effN(it, day) : (c === 'plyo_wu' && isReverse(it) ? 0 : +it.n || 0); o.wl += itemWL(it, day); }
   return o; }
 function measuredDay(d) { const m = AGG.get(d); const r = {n: 0, wl: 0}; if (!m || !DEVICE_DATES.has(d)) return null; for (const k in m) { if (k.endsWith('|2')) continue; r.n += m[k].n; r.wl += m[k].wl; } return r; }
 function renderDayTypeEditor(lo, hi) {
@@ -2231,10 +2260,10 @@ function renderDayCompact(date) {
         : SUBTYPES[c] ? `<div class="chiprow">${SUBTYPES[c].map(n => chip('f-subchip', n, BAND_SHORT[n] || BAND_LABEL[n], n === sv)).join('')}</div>` : '';
       const ints = it.kind === 'game' ? '' : `<div class="chiprow ints"><span class="clab">Intensity</span>${intOptions(it, c).filter(o => o[0] !== '').map(o => chip('f-ichip', o[0], o[1], String(o[0]) === String(it.i ?? ''), `${o[0]}: ${INT_DESC[o[0]] || ''}`)).join('')}</div>`;
       const nums = it.kind === 'game' ? `<div class="prow">${N_(it.ups ?? it.innings, 'f-ups', i, 'Innings')}${N_(it.pitches, 'f-pit', i, 'Pitches')}${wl}</div>`
-        : `<div class="prow">${it.kind === 'ball' ? S_(OZ.map(o => [o, o + ' oz']), it.oz, c === 'wb_hi' ? 'f-oz f-ozhi' : 'f-oz', i, 'Ball weight') : ''}${N_(it.n, 'f-n', i, 'Throws')}${wl}</div>`;
+        : `<div class="prow">${isBall(it) ? S_(OZ.map(o => [o, o + ' oz']), it.oz, c === 'wb_hi' ? 'f-oz f-ozhi' : 'f-oz', i, 'Ball weight') : ''}${N_(it.n, 'f-n', i, 'Throws')}${wl}</div>`;
       rows = `<div class="r1p">${catBig}${del}</div>${subRow}${nums}${ints}`;
     }
-    if (it.kind === 'ball' && ['mp', 'mw', 'gw', 'gbp', 'gbw'].includes(c)) rows += `<div class="r3">${upsBits(it, day, c, date, i)}</div>`;
+    if (isBall(it) && ['mp', 'mw', 'gw', 'gbp', 'gbw'].includes(c)) rows += `<div class="r3">${upsBits(it, day, c, date, i)}</div>`;
     if (!big && mvBtns(day, date, i)) { if (rows.endsWith('</div></div>') && rows.includes('<div class="r3">')) rows = rows.slice(0, -6) + `<span style="margin-left:auto">${mvBtns(day, date, i)}</span></div>`; else rows += `<div class="r3"><span class="muted">Move</span><span style="margin-left:auto">${mvBtns(day, date, i)}</span></div>`; }
     { const rg = bandText(bandFor(it, day)); if (rg) rows += `<div class="erange" title="Velocity range for this line, from the average fastball">↔️ ${rg}</div>`; }
     if (needsFill(it)) rows += `<div class="fillnote">⚠ Fill in warmup throws</div>`;
@@ -2288,7 +2317,7 @@ const isReverse = it => it && it.kind === 'plyo' && /reverse/i.test(it.name || '
 const wuLow = i => !(+i >= 1);
 function splitPlanned(day) {
   const r = {zN: 0, zW: 0, wuN: 0, wuW: 0, oN: 0, oW: 0}; if (!day) return r;
-  for (const it of day.items) { const n = it.kind === 'game' ? (+it.pitches || 0) : it.kind === 'ball' ? effN(it, day) : (+it.n || 0); const w = itemWL(it, day);
+  for (const it of day.items) { const n = it.kind === 'game' ? (+it.pitches || 0) : isBall(it) ? effN(it, day) : (+it.n || 0); const w = itemWL(it, day);
     if (itemCat(it, day) === 'plyo_wu') { const k = wuLow(it.i) ? 'z' : 'wu'; if (!isReverse(it)) r[k + 'N'] += n; r[k + 'W'] += w; } else { r.oN += n; r.oW += w; } }
   return r;
 }
@@ -2818,7 +2847,7 @@ function planDayR(day) {
   const add = (g, n, wl) => { const gg = r.g[g] || (r.g[g] = {wl: 0, est: 0, n: 0, estN: 0}); gg.n += n; gg.estN += n; gg.est += wl; r.n += n; r.wl += wl; r.estWl += wl; };
   for (const it of day.items) {
     const wl = itemWL(it, day);
-    add(itemCat(it, day), it.kind === 'game' ? (+it.pitches || 0) : it.kind === 'ball' ? effN(it, day) : (+it.n || 0), wl);
+    add(itemCat(it, day), it.kind === 'game' ? (+it.pitches || 0) : isBall(it) ? effN(it, day) : (+it.n || 0), wl);
   }
   return r;
 }
@@ -3298,7 +3327,7 @@ async function connectSchedule() {
 // Day types, colours, throw labels and bases, intensity, plyo balls and drills are read from "Pitcher Workload - Master".
 // The lists built into this page stay in use until the sheet loads, and whenever it can't be reached.
 const MASTER_ID = '1q-19tgNio36KSs6TppjbFtFIrYtflV6vNm3viaJNMp4';
-const MASTER_TABS = {RestRules: 'A2:E', Seasons: 'A2:G', KeyDates: 'A2:C', Pitchers: 'A2:H', ThrowTypes: 'A2:F', ThrowDetails: 'A2:G', DayTypes: 'A2:F', Intensity: 'A2:C', PlyoBalls: 'A2:D', PlyoDrills: 'A2:B', DayBlueprints: 'A2:O', VelocityBands: 'A2:E', AppSettings: 'A2:C'};
+const MASTER_TABS = {RestRules: 'A2:E', Seasons: 'A2:G', KeyDates: 'A2:C', Pitchers: 'A2:H', ThrowTypes: 'A2:F', ThrowDetails: 'A2:G', DayTypes: 'A2:F', Intensity: 'A2:C', PlyoBalls: 'A2:D', PlyoDrills: 'A2:B', DayBlueprints: 'A2:O', VelocityBands: 'A2:E', AppSettings: 'A2:C', Builds: 'A2:D'};
 const MASTER_PITCHER = LIVE_SITE ? {} : {will: 'P001', test1: 'P900'}; // prototype pitcher -> Master pitcher_id
 const localIdFor = pid => Object.keys(MASTER_PITCHER).find(k => MASTER_PITCHER[k] === pid) || pid;
 let MASTER_MAX = null, maxTouched = false;
@@ -3313,6 +3342,7 @@ function applyMaster() {
   if (R.Seasons) { const iso = v => { const x = s_(v); return /^\d{4}-\d\d-\d\d$/.test(x) ? x : schedIso(x); };
     const ss = R.Seasons.map(r => ({id: s_(r[0]), start: iso(r[2]), end: iso(r[3]), inStart: iso(r[4]) || null})).filter(x => x.id && x.start && x.end && x.start <= x.end);
     if (ss.length) { SEASONS = ss; used.push('Seasons'); updAcRestarts(); } }
+  if (R.Builds) { const bs = R.Builds.filter(r => s_(r[0]) && s_(r[2])).map(r => ({id: s_(r[0]), group: s_(r[1]) || 'Reliever', label: s_(r[2]), def: s_(r[3])})); if (bs.length) { BUILDS = bs; used.push('Builds'); renderBuild(); } }
   if (R.KeyDates) { const kd = new Map(); R.KeyDates.forEach(r => { const raw = s_(r[0]); const d = /^\d{4}-\d\d-\d\d$/.test(raw) ? raw : schedIso(raw); if (d) kd.set(d, {label: s_(r[1]) || 'Key date', style: s_(r[2]).toLowerCase() === 'dashed' ? 'dashed' : 'solid'}); }); KEY_DATES = kd; used.push('KeyDates'); }
   if (R.Pitchers) { const rows = R.Pitchers.filter(r => s_(r[0]) && s_(r[1])); if (rows.length) {
     let changed = false;
@@ -3480,7 +3510,8 @@ function pdfHeader(pg, section, sub) {
   const lh = 36, lw = lh * PDF_LOGO_W / PDF_LOGO_H;
   pg.image(PM, 16, lw, lh);
   pg.text(PM + lw + 10, 29, 'NEW YORK YANKEES - WORKLOAD PLAN', {size: 9, bold: true, color: NAVY, cs: 0.8});
-  pdfRaw(() => pg.text(PM + lw + 10, 47, PITCHER_NAME, {size: 17, bold: true, color: INK}));
+  const nw = pdfRaw(() => pg.text(PM + lw + 10, 47, PITCHER_NAME, {size: 17, bold: true, color: INK}));
+  { const b = buildShown() ? buildNow().cur : null, bb = b ? buildById(b.build) : null; if (bb) pg.chip(PM + lw + 10 + nw + 10, 35.5, buildName(bb).toUpperCase(), NAVY, [255, 255, 255], 8.5); } // the build, through one month after Opening Day
   if (section) pg.text(pg.w - PM, 29, section, {size: 10, bold: true, color: NAVY, align: 'right'});
   if (sub) pg.text(pg.w - PM, 45, sub, {size: 8.5, color: GREY, align: 'right'});
   pg.rect(PM, 58, pg.w - 2 * PM, 1.6, NAVY);
@@ -3693,7 +3724,7 @@ function pdfWeekPages(from, to, opt) {
           const bw = !!wo, gpr = c === 'gp', fs = gpr ? (tw(nm, 6.4, true) <= aw ? 6.4 : 5.8) : tw(nm, 5.8, bw) <= aw ? 5.8 : 5.1; pg.text(cA, yy, nm, {size: fs, w: aw, bold: bw || gpr, color: gpr ? GP_INK : undefined});
           if (wt) pg.chip(cA + Math.min(tw(nm, fs, bw), aw) + 2, yy - 5.5, wt, wo ? WB_RGB : HI_RGB, [255, 255, 255], 4.8);
           if (vs) pg.text(cR - 12, yy, vs, {size: 5, bold: true, color: [31, 98, 176], align: 'right'}); }
-        pg.text(cR, yy, it.kind === 'game' ? `${+it.pitches || 0}p` : String(it.kind === 'ball' ? effN(it, day) : +it.n || 0), {size: c === 'gp' ? 6.6 : 6, bold: true, align: 'right', color: c === 'gp' ? GP_INK : undefined});
+        pg.text(cR, yy, it.kind === 'game' ? `${+it.pitches || 0}p` : String(isBall(it) ? effN(it, day) : +it.n || 0), {size: c === 'gp' ? 6.6 : 6, bold: true, align: 'right', color: c === 'gp' ? GP_INK : undefined});
         pg.text(cI, yy, it.kind === 'game' ? '' : String(it.i ?? '-'), {size: 6, align: 'right'});
         pg.text(cU, yy, fmt(itemWL(it, day)), {size: 6, color: GREY, align: 'right'});
       }
@@ -3763,6 +3794,7 @@ async function connectStore() {
     schedule = new Map(snap.docs.filter(d => d.exists && d.data().label).map(d => [d.id, String(d.data().label)]));
     if (S.view === 'explore') renderExplore();
   }, () => {});
+  try { db.collection(col('builds')).onSnapshot(snap => { BUILD_HIST = snap.docs.filter(d => d.exists).map(d => ({id: d.id, ...d.data()})).filter(x => x.build && x.from); renderBuild(); }, () => {}); } catch (e) {}
   try { db.collection(col('dayTypes')).onSnapshot(snap => { DAY_SET = new Map(snap.docs.filter(d => d.exists).map(d => [d.id, d.data()]).filter(([, v]) => v && v.type)); recalcSpan(); if (S.view === 'explore') renderExplore(); }, () => {}); } catch (e) {}
   try { db.collection(col('activityTimes')).onSnapshot(snap => { ACT_TIMES = new Map(snap.docs.filter(d => d.exists).map(d => [d.id, d.data()])); tlRedraw(); }, () => {}); } catch (e) {}
   db.collection(col('modeTargets')).onSnapshot(snap => {
@@ -3770,7 +3802,7 @@ async function connectStore() {
     if (S.view === 'explore') { const lo = S.ex.from <= S.ex.to ? S.ex.from : S.ex.to, hi = S.ex.from <= S.ex.to ? S.ex.to : S.ex.from; drawMode(dateRange(lo, hi)); } else renderTargets();
   }, () => {});
   db.collection(col('planVersions')).onSnapshot(snap => {
-    const saved = snap.docs.filter(d => d.exists).map(d => { const x = d.data(); return {id: d.id, n: x.n, reason: x.reason || '', basedOn: x.basedOn, savedAt: x.savedAt, showVT: typeof x.showVT === 'boolean' ? x.showVT : null, showMT: typeof x.showMT === 'boolean' ? x.showMT : null, days: Object.fromEntries(Object.entries(x.days || {}).map(([k, v]) => [k, {...v, type: normType(v.type)}])), label: `Version ${x.n} · ${x.savedAt ? nice(x.savedAt.slice(0, 10)) : ''}${x.reason ? ' · ' + x.reason.slice(0, 40) : ''}`}; }).sort((a, b) => a.n - b.n);
+    const saved = snap.docs.filter(d => d.exists).map(d => { const x = d.data(); return {id: d.id, n: x.n, reason: x.reason || '', basedOn: x.basedOn, savedAt: x.savedAt, showVT: typeof x.showVT === 'boolean' ? x.showVT : null, showMT: typeof x.showMT === 'boolean' ? x.showMT : null, days: Object.fromEntries(Object.entries(x.days || {}).map(([k, v]) => [k, {...v, type: normType(v.type), items: (v.items || []).map(it => it && !it.kind ? {...it, kind: /^plyo/.test(it.cat || '') ? 'plyo' : it.cat === 'gp' || it.pitches !== undefined ? 'game' : 'ball'} : it)}])), label: `Version ${x.n} · ${x.savedAt ? nice(x.savedAt.slice(0, 10)) : ''}${x.reason ? ' · ' + x.reason.slice(0, 40) : ''}`}; }).sort((a, b) => a.n - b.n);
     versions = saved.some(v => v.n === 1) ? saved : [V1, ...saved]; /* the live site keeps an imported sheet plan as Version 1 */
     // Open on the most recent saved version, unless a version was picked by hand or there are unsaved edits
     if (!B.versionPicked && !B.dirty) B.versionId = pickSeasonVersion();
@@ -3855,7 +3887,7 @@ function pvFeelHTML() {
 }
 function pvReportForm(d, day) {
   const rep0 = selfReports.get(d);
-  const src = PV.draft || (rep0 ? JSON.parse(JSON.stringify(rep0.items)) : (day ? day.items.filter(it => itemCat(it, day) !== 'plyo_wu' || true).map(it => ({cat: itemCat(it, day), name: it.name, ball: it.ball, oz: it.oz, n: it.kind === 'game' ? (+it.pitches || 0) : it.kind === 'ball' ? effN(it, day) : (+it.n || 0), i: it.kind === 'game' ? null : clampInt(it.i ?? null, intRange(itemCat(it, day), subValue(it, itemCat(it, day)))), kind: it.kind})) : []));
+  const src = PV.draft || (rep0 ? JSON.parse(JSON.stringify(rep0.items)) : (day ? day.items.filter(it => itemCat(it, day) !== 'plyo_wu' || true).map(it => ({cat: itemCat(it, day), name: it.name, ball: it.ball, oz: it.oz, n: it.kind === 'game' ? (+it.pitches || 0) : isBall(it) ? effN(it, day) : (+it.n || 0), i: it.kind === 'game' ? null : clampInt(it.i ?? null, intRange(itemCat(it, day), subValue(it, itemCat(it, day)))), kind: it.kind})) : []));
   PV.draft = src;
   if (!PV.feel) { PV.feel = rep0 && rep0.feel ? {...rep0.feel} : {}; PV.feelNote = rep0 && rep0.feelNote ? rep0.feelNote : ''; }
   const rows = src.map((r, i) => {
@@ -3899,6 +3931,48 @@ function drawPlayerCharts() {
   const mc = PSET.mode ? document.getElementById('pv-m-cat') : null; if (mc) { mc.value = PV.mcat || 'cp'; mc.onchange = () => { PV.mcat = mc.value; drawMode(dates, {cat: 'pv-m-cat', lg: 'pv-lg-mode', ch: 'pv-ch-mode', scope: 'pv-m-scope', all: true}); bindTips(document.getElementById('pv-ch-mode')); }; drawMode(dates, {cat: 'pv-m-cat', lg: 'pv-lg-mode', ch: 'pv-ch-mode', scope: 'pv-m-scope', all: true}); }
   ['pv-ch-proj', 'pv-ch-act', 'pv-ch-mode', 'pv-ac1', 'pv-ac2'].forEach(id => { const e = document.getElementById(id); if (e) bindTips(e); });
 }
+/* the build badge under the pitcher's name (coaches can click it to change the build) and the card on the Player tab */
+function renderBuild() {
+  const {cur, next} = buildNow(), b = cur ? buildById(cur.build) : null, nb = next ? buildById(next.build) : null, shown = buildShown(), staff = !LIVE_PLAYER;
+  const line = document.getElementById('build-line');
+  if (line) {
+    if (!staff) line.innerHTML = '';
+    else line.innerHTML = `<button type="button" class="build-badge${b ? '' : ' none'}${shown ? '' : ' ended'}" id="build-open" title="${shown ? 'Change the build or see its history' : 'No longer shown to the player or on the PDF (more than a month after Opening Day)'}">${b ? `Build: <b>${esc(buildName(b))}</b>` : '+ Set build'}${nb ? ` <span class="bnext">→ ${esc(buildName(nb))} on ${nice(next.from)}</span>` : ''}</button>`;
+    document.getElementById('build-open')?.addEventListener('click', openBuildDialog);
+  }
+  const card = document.getElementById('pv-build');
+  if (card) card.innerHTML = shown && (b || nb) ? `<div class="pv-card pv-build">${b ? `<div class="pvb-h"><span class="muted">${LIVE_PLAYER ? 'Your build' : 'Build'}</span><b>${esc(buildName(b))}</b></div>${b.def ? `<p>${esc(b.def)}</p>` : ''}` : ''}${nb ? `<div class="pvb-next">${b ? 'Changes to' : 'Build starting'} <b>${esc(buildName(nb))}</b> on ${nice(next.from)}${!b && nb.def ? `<p>${esc(nb.def)}</p>` : ''}</div>` : ''}</div>` : '';
+  try { if (LANG === 'es') trSoon(); } catch (e) {} // the language switch loads later in the page
+}
+function openBuildDialog() {
+  if (LIVE_PLAYER) return;
+  document.getElementById('buildmodal')?.remove();
+  const {cur} = buildNow(), groups = [...new Set(BUILDS.map(b => b.group || 'Other'))];
+  const opts = groups.map(g => `<optgroup label="${esc(g)}">${BUILDS.filter(b => (b.group || 'Other') === g).map(b => `<option value="${esc(b.id)}"${cur && cur.build === b.id ? ' selected' : ''}>${esc(buildName(b))}</option>`).join('')}</optgroup>`).join('');
+  const h = buildSorted().reverse(), until = buildShowUntil();
+  const m = document.createElement('div'); m.id = 'buildmodal'; m.className = 'modal-back';
+  m.innerHTML = `<div class="modal build-modal" role="dialog" aria-modal="true" aria-labelledby="buildmodal-t"><h3 id="buildmodal-t">Build · ${esc(PITCHER_NAME)}</h3>
+    <p class="muted" style="font-size:12.5px">Shown to the player and on the PDF${until ? ` until ${nice(until)}, ${until.slice(0, 4)} (one month after Opening Day)` : ''}. Every change is kept below.</p>
+    <label class="field"><span>Build</span><select id="bm-build">${cur ? '' : '<option value="">Pick a build…</option>'}${opts}</select></label>
+    <p class="muted bm-def" id="bm-def"></p>
+    <label class="field"><span>Starts on</span><input type="date" id="bm-from" value="${TODAY}"></label>
+    <label class="field"><span>Note</span><textarea id="bm-note" rows="2" maxlength="1000" placeholder="Why the change, e.g. adding length after the 12/15 bullpen"></textarea></label>
+    <div class="modal-btns" style="margin-top:10px"><button type="button" class="primary" data-a="save">Save change</button><button type="button" class="ghost" data-a="x">Close</button></div><div class="modal-st muted"></div>
+    <h4 style="margin:14px 0 6px">History</h4>
+    ${h.length ? `<div class="tablewrap"><table class="bm-hist"><thead><tr><th>Starts</th><th>Build</th><th>Note</th><th>Changed by</th></tr></thead><tbody>${h.map(x => `<tr${cur && x === cur ? ' class="cur"' : ''}><td>${nice(x.from)}, ${x.from.slice(0, 4)}</td><td><b>${esc(buildName(buildById(x.build)))}</b>${cur && x === cur ? ' <span class="muted">(current)</span>' : x.from > TODAY ? ' <span class="muted">(upcoming)</span>' : ''}</td><td>${esc(x.note || '')}</td><td>${esc(String(x.by || '').replace(/@.*$/, ''))}<br><span class="muted">${x.savedAt ? new Date(x.savedAt).toLocaleString([], {month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'}) : ''}</span></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted" style="font-size:12.5px">No build set yet.</p>'}</div>`;
+  document.body.appendChild(m);
+  const sel = m.querySelector('#bm-build'), def = m.querySelector('#bm-def'), st = m.querySelector('.modal-st');
+  const showDef = () => { const b = buildById(sel.value); def.textContent = b && b.def ? b.def : ''; }; sel.addEventListener('change', showDef); showDef();
+  m.addEventListener('click', async e => {
+    const a = e.target.closest('[data-a]')?.dataset.a; if (e.target === m || a === 'x') { m.remove(); return; } if (a !== 'save') return;
+    const build = sel.value, from = m.querySelector('#bm-from').value, note = m.querySelector('#bm-note').value.trim();
+    if (!build) { st.textContent = 'Pick a build.'; return; } if (!from) { st.textContent = 'Pick the date the build starts.'; return; }
+    if (cur && cur.build === build && from <= TODAY && !note) { st.textContent = 'That is already the current build. Pick another build, a later start date, or add a note.'; return; }
+    st.textContent = 'Saving…';
+    try { await db.collection(col('builds')).doc('new').set({build, from, note}); m.remove(); setStatus(`Build saved: ${buildName(buildById(build))} from ${nice(from)}.`, 'ok'); }
+    catch (er) { st.textContent = er && er.message ? er.message : 'Could not save. Check the connection and try again.'; }
+  });
+}
 function renderPlayer() {
   PLAYER_MODE = true; try { renderPlayerInner(); } finally { PLAYER_MODE = false; }
 }
@@ -3913,7 +3987,7 @@ function pvTimelineHTML(d) {
     <div class="tablewrap"><table id="pv-tl-table"></table></div><div id="pv-tl-plyo" class="tlplyo"></div><p class="note" id="pv-tl-note"></p></div>`;
 }
 function renderPlayerInner() {
-  const el = document.getElementById('pv'); if (!el) return;
+  const el = document.getElementById('pv'); if (!el) return; renderBuild();
   const d = PV.date || (PV.date = pvToday());
   const day = B.draft[d]; const today = d === pvToday();
   const lab = dayLabel(d); const ml = day ? moundLine(day) : '';
@@ -4328,7 +4402,11 @@ const ES_PHRASES = [
   ['above', 'por encima'], ['below', 'por debajo'],
   // the PDF
   ['NEW YORK YANKEES - WORKLOAD PLAN', 'NEW YORK YANKEES - PLAN DE CARGA'], ['WK', 'SEM'], ['wk', 'sem'], ['SUN', 'DOM'], ['MON', 'LUN'], ['TUE', 'MAR'], ['WED', 'MIÉ'], ['THU', 'JUE'], ['FRI', 'VIE'], ['SAT', 'SÁB'],
-  ['Key date, not confirmed', 'Fecha clave, sin confirmar'], ['First Spring Training game', 'Primer juego de primavera'], ['⚖ Weighted ball today', '⚖ Pelota con peso hoy'], ['Weighted ball today', 'Pelota con peso hoy'], ['Weighted ball', 'Pelota con peso'], ['Light', 'Claro'], ['GAME PITCHES', 'LANZAMIENTOS DE JUEGO'], ['LIVE BP PITCHES', 'LANZAMIENTOS DE LIVE BP'], ['Projected throws', 'Tiros proyectados'], ['Projected WL units', 'Unidades de carga proyectadas'], ['Dark', 'Oscuro'], ['= weighted baseball, not the normal 5 oz', '= pelota con peso, no la normal de 5 oz'], ['Opening Day', 'Día inaugural'], ['Pitchers Report', 'Llegada de lanzadores'], ['Pitchers report', 'Llegada de lanzadores'], ['Spring Training starts (date not set yet)', 'Inicio de primavera (fecha por definir)'], ['Key date', 'Fecha clave'], ['Team note (schedule sheet)', 'Nota del equipo (hoja del calendario)'], ['Team note', 'Nota del equipo'], ['Pitcher note', 'Nota del lanzador'], ['Note', 'Nota'],
+  ['Key date, not confirmed', 'Fecha clave, sin confirmar'], ['First Spring Training game', 'Primer juego de primavera'], ['⚖ Weighted ball today', '⚖ Pelota con peso hoy'], ['Weighted ball today', 'Pelota con peso hoy'], ['Weighted ball', 'Pelota con peso'], ['Light', 'Claro'], ['Your build', 'Tu perfil'], ['Build', 'Perfil'], ['Starter', 'Abridor'], ['Reliever 1+', 'Relevista 1+'], ['Reliever 2', 'Relevista 2'], ['Reliever 2+', 'Relevista 2+'], ['STARTER', 'ABRIDOR'], ['RELIEVER 1+', 'RELEVISTA 1+'], ['RELIEVER 2', 'RELEVISTA 2'], ['RELIEVER 2+', 'RELEVISTA 2+'], ['Changes to', 'Cambia a'], ['Build starting', 'Perfil desde'],
+  ['Built to start games. Pitch count and innings build with each outing during the ramp-up, with a full recovery cycle between starts. Pitch totals depend on how training progresses.', 'Preparado para abrir juegos. El conteo de lanzamientos y las entradas aumentan en cada salida durante la preparación, con un ciclo completo de recuperación entre aperturas. Los totales de lanzamientos dependen de cómo avance el entrenamiento.'],
+  ['Mainly a one-inning pitcher who can go back-to-back and 3 of 4 days. May also get 4 outs or two short ups. Capped around 25 pitches, 30 on rare occasions. Pitch totals depend on how training progresses.', 'Principalmente lanzador de una entrada que puede lanzar días seguidos y 3 de 4 días. También puede sacar 4 outs o hacer dos subidas cortas. Límite de unos 25 lanzamientos, 30 en ocasiones raras. Los totales de lanzamientos dependen de cómo avance el entrenamiento.'],
+  ['Multi-inning pitcher built to about 35 pitches. The most flexible build: two days down preferred, but likely 2 of 3 days, with back-to-back possible. Pitch totals depend on how training progresses.', 'Lanzador de varias entradas preparado para unos 35 lanzamientos. El perfil más flexible: se prefieren dos días de descanso, pero probablemente 2 de 3 días, con posibilidad de días seguidos. Los totales de lanzamientos dependen de cómo avance el entrenamiento.'],
+  ['Length pitcher built to about 45 pitches, and may go further. Usually 3 days off between outings; 2 days down is possible with the right pitch count and rest. Pitch totals depend on how training progresses.', 'Lanzador largo preparado para unos 45 lanzamientos, y puede ir más allá. Normalmente 3 días libres entre salidas; 2 días de descanso son posibles con el conteo y el descanso adecuados. Los totales de lanzamientos dependen de cómo avance el entrenamiento.'], ['GAME PITCHES', 'LANZAMIENTOS DE JUEGO'], ['LIVE BP PITCHES', 'LANZAMIENTOS DE LIVE BP'], ['Projected throws', 'Tiros proyectados'], ['Projected WL units', 'Unidades de carga proyectadas'], ['Dark', 'Oscuro'], ['= weighted baseball, not the normal 5 oz', '= pelota con peso, no la normal de 5 oz'], ['Opening Day', 'Día inaugural'], ['Pitchers Report', 'Llegada de lanzadores'], ['Pitchers report', 'Llegada de lanzadores'], ['Spring Training starts (date not set yet)', 'Inicio de primavera (fecha por definir)'], ['Key date', 'Fecha clave'], ['Team note (schedule sheet)', 'Nota del equipo (hoja del calendario)'], ['Team note', 'Nota del equipo'], ['Pitcher note', 'Nota del lanzador'], ['Note', 'Nota'],
   ['= mound work: 1 up, 15 pitches', '= trabajo de montículo: 1 tanda, 15 lanzamientos'], ['ACTIVITY · MPH', 'ACTIVIDAD · MPH'], ['ACTIVITY', 'ACTIVIDAD'], ['WORKLOAD UNITS', 'UNIDADES DE CARGA'], ['UNITS', 'UNIDADES'],
   ['ACWR before 28 days of throwing (no alerts yet)', 'ACWR antes de 28 días lanzando (todavía sin alertas)'],
   ['Daily workload units: actual to date, then the plan (lighter). ACWR = 9-day ÷ 28-day EWMA, right axis.', 'Unidades de carga diarias: lo real hasta hoy y luego el plan (más claro). ACWR = EWMA de 9 días ÷ 28 días, eje derecho.'],
