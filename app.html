@@ -948,7 +948,7 @@ applyTypeStyles();
 const OZ = [11, 9, 7, 6, 5, 4, 3];
 /* Weighted baseballs (anything but the normal 5 oz) get one loud magenta marker everywhere: Builder, Player tab and PDF */
 const WB_HEX = '#c2185b', WB_RGB = [194, 24, 91];
-const wbOz = it => it && it.kind === 'ball' && it.cat !== 'wb_hi' && +it.oz && +it.oz !== 5 ? +it.oz : 0; // catch play etc. only: high intensity weighted baseballs get the orange tag
+const wbOz = it => it && it.kind !== 'plyo' && it.kind !== 'game' && it.cat !== 'wb_hi' && +it.oz && +it.oz !== 5 ? +it.oz : 0; // catch play etc. only: high intensity weighted baseballs get the orange tag
 /* Weighted baseballs (thrown at high intensity): their own drills; any weight; workload per throw like a mound throw (planned), raw velocity when measured */
 const WB_DRILLS = ['Stretch', 'Windup', 'Step Back', 'Drop Step', 'Walking Windup', 'Turn & Burn', 'Run & Gun'];
 const HI_HEX = '#f57c00', HI_RGB = [245, 124, 0];
