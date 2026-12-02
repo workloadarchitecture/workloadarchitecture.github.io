@@ -949,12 +949,12 @@ const OZ = [11, 9, 7, 6, 5, 4, 3];
 /* Weighted baseballs (anything but the normal 5 oz) get one loud magenta marker everywhere: Builder, Player tab and PDF */
 const WB_HEX = '#c2185b', WB_RGB = [194, 24, 91];
 const wbOz = it => it && it.kind === 'ball' && it.cat !== 'wb_hi' && +it.oz && +it.oz !== 5 ? +it.oz : 0; // catch play etc. only: high intensity weighted baseballs get the orange tag
-/* High intensity weighted baseball: its own drills; any weight; workload per throw like a mound throw (planned), raw velocity when measured */
+/* Weighted baseballs (thrown at high intensity): their own drills; any weight; workload per throw like a mound throw (planned), raw velocity when measured */
 const WB_DRILLS = ['Stretch', 'Windup', 'Step Back', 'Drop Step', 'Walking Windup', 'Turn & Burn', 'Run & Gun'];
 const HI_HEX = '#f57c00', HI_RGB = [245, 124, 0];
 const isHi = c => c === 'plyo_hi' || c === 'wb_hi';
 const hiText = (it, c) => c === 'wb_hi' ? `High int · ${+it.oz || 5} oz` : 'High intensity';
-const hiTag = (it, c) => isHi(c) ? ` <span class="hit" title="High intensity${c === 'wb_hi' ? ' weighted baseball' : ' plyo'}">⚡ ${hiText(it, c)}</span>` : '';
+const hiTag = (it, c) => isHi(c) ? ` <span class="hit" title="${c === 'wb_hi' ? 'Weighted baseball, high intensity' : 'High intensity plyo'}">⚡ ${hiText(it, c)}</span>` : '';
 const hiPdf = (it, c) => c === 'wb_hi' ? `HI ${+it.oz || 5}oz` : c === 'plyo_hi' ? 'HI' : '';
 const wbName = oz => `${oz > 5 ? 'Heavy' : 'Light'} ball ${oz} oz`;
 const wbTag = oz => oz ? ` <span class="wb" title="Weighted baseball: ${oz} oz (normal is 5 oz)">⚖ ${wbName(oz)}</span>` : '';
@@ -968,7 +968,7 @@ const CTX = [
   {id: 'plyo_wu', label: 'Plyo warmup', short: 'Plyo warmup'},
   {id: 'cp', label: 'Catch play', short: 'Catch play'},
   {id: 'plyo_hi', label: 'High intensity plyo', short: 'HI plyo'},
-  {id: 'wb_hi', label: 'High intensity weighted baseball', short: 'HI weighted ball'},
+  {id: 'wb_hi', label: 'Weighted baseballs', short: 'Weighted baseballs'},
   {id: 'mw', label: 'Moundwork warmup', short: 'Mound warmup'},
   {id: 'mp', label: 'Moundwork', short: 'Moundwork'},
   {id: 'gbw', label: 'Game bullpen warmup', short: 'Bullpen warmup'},
@@ -1506,7 +1506,7 @@ const tlDur = x => { x = Math.max(0, Math.round(x)); const m = Math.floor(x / 60
 const tlSpan = (a, b) => { const x = tlHM(a), y = tlHM(b); return x.slice(-2) === y.slice(-2) ? `${x.slice(0, -3)}–${y}` : `${x}–${y}`; };
 const tlHasTimes = d => throws.some(t => t[0] === d && tlSecs(t[1]) !== null);
 const TL_KIND = {wb_hi: 'wb_hi', cp: 'cp', mw: 'mound', mp: 'mound', gbw: 'gbullpen', gbp: 'gbullpen', gw: 'game', gp: 'game'};
-const TL_LABEL = {wb_hi: 'High intensity weighted baseball', plyo_wu: 'Plyo warmup', cp: 'Catch play', plyo_hi: 'High intensity plyo', mound: 'Bullpen (side / T&F)', gbullpen: 'Game bullpen', game: 'Game'};
+const TL_LABEL = {wb_hi: 'Weighted baseballs', plyo_wu: 'Plyo warmup', cp: 'Catch play', plyo_hi: 'High intensity plyo', mound: 'Bullpen (side / T&F)', gbullpen: 'Game bullpen', game: 'Game'};
 const TL_RULEKEY = {wb_hi: 'plyo_hi', plyo_wu: 'plyo_wu', cp: 'cp', plyo_hi: 'plyo_hi', mound: 'bullpen', gbullpen: 'bullpen', game: 'game', inning: 'game'};
 function tlRule(a, b) { const role = S.role || 'starter'; const f = TL_RULEKEY[a], t = TL_RULEKEY[b]; return REST_RULES.find(r => r.from === f && r.to === t && r.role === role) || REST_RULES.find(r => r.from === f && r.to === t && r.role === 'all') || null; }
 /* one day's activities, in time order */
@@ -2204,7 +2204,7 @@ const ghostToggle = (date, day) => day.type && (day.type === 'Off' || BLUEPRINTS
 function renderDay(date) { return B.mode === 'month' && !isNarrow() ? renderDayFull(date) : renderDayCompact(date); }
 // Compact day column for the horizontal week editor
 const BAND_SHORT = {tf: 'T&F', warmup: '0–60 ft', loosen: '60–90 ft', rampup: '90–120 ft', longtoss: 'Long toss 120–300 ft', pulldown: 'Pulldown', flat: 'Flatground', mound: 'Mound', side: 'Side', ups: 'Ups'};
-const CAT_SHORT = {plyo_wu: 'PW · Plyo warmup', plyo_hi: 'PH · High intensity plyo', wb_hi: 'WB · High intensity weighted baseball', gp: 'G · Game', cp: 'CP · Catch play', mw: 'MW · Moundwork warmup', mp: 'MP · Moundwork', gbw: 'BW · Game bullpen warmup', gbp: 'BP · Game bullpen', gw: 'GW · Game warmup (between innings)'};
+const CAT_SHORT = {plyo_wu: 'PW · Plyo warmup', plyo_hi: 'PH · High intensity plyo', wb_hi: 'WB · Weighted baseballs', gp: 'G · Game', cp: 'CP · Catch play', mw: 'MW · Moundwork warmup', mp: 'MP · Moundwork', gbw: 'BW · Game bullpen warmup', gbp: 'BP · Game bullpen', gw: 'GW · Game warmup (between innings)'};
 function renderDayCompact(date) {
   const day = B.draft[date] || {type: '', note: '', items: []};
   const types = DAY_TYPES.includes(day.type) ? DAY_TYPES : DAY_TYPES.concat([day.type]);
@@ -3564,7 +3564,6 @@ function pdfCalendarPages(from, to, opt) {
   const needDay = d => { if (d < from || d > to) return 0; const day = B.draft[d]; let n = 11;
     const ml = moundLine(day).split('\n').join(' · '), chipW = day && day.type ? tw(day.type, 6.3, true) + 6 : 0;
     if (ml && chipW && pdfMLW(mlSegs(day), 5.9) <= cwC - chipW - 10) n += 11.5; else { if (chipW) n += 11.5; if (ml) n += 8; }
-    if (dayWB(day).length) n += 10.5;
     if (SHOW_MT && day && dayModeKeys(d, day).some(k => targetFor(k, d, day.type))) n += 8;
     const tn = opt.notes ? teamNote(d) : '', pn = opt.notes && day ? (day.note || '') : '';
     if (tn && pn) n += 8; if (pn) n += pdfRaw(() => mpg.noteH(pn, 5.9, cwC - 6)) + 1; else if (tn) n += 7;
@@ -3598,8 +3597,6 @@ function pdfCalendarPages(from, to, opt) {
         const sg = outside ? [] : mlSegs(day);
         if (ml && chipW && pdfMLW(sg, 5.9) <= cw - chipW - 10) { pdfML(pg, x + chipW + 6, yy + 7.2, sg, 5.9); yy += 11.5; }
         else { if (chipW) yy += 11.5; if (ml && yy + 7 <= y + rh) { if (pdfMLW(sg, 5.9) <= cw - 7) pdfML(pg, x + 3.5, yy + 6.3, sg, 5.9); else pg.text(x + 3.5, yy + 6, ml, {size: 5.9, bold: true, color: GREY, w: cw - 7}); yy += 8; } }
-        { const wb = outside ? [] : dayWB(day); if (wb.length && yy + 8 <= y + rh) { const t = wb.length === 1 ? wbName(wb[0].oz).toUpperCase() : 'BALLS ' + wb.map(w => w.oz + ' OZ').join(' + ');
-            pg.chip(x + 3, yy, t, WB_RGB, [255, 255, 255], 5.9, cw - 6); yy += 10.5; } }
         { const mt = !SHOW_MT || outside || !day ? '' : dayModeKeys(d, day).map(k => { const t = targetFor(k, d, day.type); return t ? `${MT_CAL[k]} ${t.mph}` : ''; }).filter(Boolean).join(' · ');
           if (mt && yy + 7 <= y + rh) { pg.text(x + 3.5, yy + 6, `Mode ${mt}`, {size: 5.9, bold: true, color: [176, 112, 16], w: cw - 7}); yy += 8; } }
         const tn = opt.notes ? teamNote(d) : '', pn = opt.notes && day && !outside ? (day.note || '') : '';
@@ -3621,7 +3618,6 @@ function pdfCalendarPages(from, to, opt) {
     { const kl = kdLegend(); if (kl.solid) keyItem((x, y) => pg.rect(x, y, 10, 7, null, [242, 194, 0], 1.4), kl.solid); if (kl.dashed) keyItem((x, y) => pg.rect(x, y, 10, 7, null, [242, 194, 0], 1.4, [2, 1.5]), kl.dashed); }
     if (opt.notes) { keyItem((x, y) => pg.pin(x, y), 'Team note (schedule sheet)', 7); keyItem((x, y) => pg.noteBub(x, y - 0.2, 'Note', 6, 40), 'Pitcher note', 26); }
     keyItem((x, y) => pg.text(x, y + 5.5, 'T&F 1/15', {size: 6, bold: true, color: GREY}), '= mound work: 1 up, 15 pitches', tw('T&F 1/15', 6, true));
-    if (dateRange(from, to).some(d => dayWB(B.draft[d]).length)) { const kw = tw('HEAVY BALL 6 OZ', 5.9, true) + 6; keyItem((x, y) => pg.chip(x, y - 1.5, 'HEAVY BALL 6 OZ', WB_RGB, [255, 255, 255], 5.9), '= weighted baseball, not the normal 5 oz', kw); }
   }
   return pages;
 }
@@ -3668,9 +3664,7 @@ function pdfWeekPages(from, to, opt) {
       pg.rect(x, yy, cw, 12, SOFT); pg.text(x + 4, yy + 8.5, short(d), {size: 8, bold: true}); pg.text(x + cw - 4, yy + 8.5, DOW[dow(d)], {size: 8, bold: true, color: GREY, align: 'right'});
       const lab = dayLabel(d); if (lab) pdfRaw(() => pg.text(x + cw / 2, yy + 8.3, lab, {size: 6.3, bold: true, color: isLive(d) ? [198, 47, 47] : GREY, align: 'center', w: cw - 60}));
       yy += 14;
-      if (day && day.type && !outside) { const [bg, fg] = TYPE_COLORS[day.type] || ['#eaeeea', '#17201d']; const tcw = pg.chip(x + 4, yy, day.type, hexRgb(bg), hexRgb(fg), 6.6, cw - 8);
-        const wb = dayWB(day), room = cw - tcw - 11; if (wb.length) { const oz = wb.map(w => w.oz + ' OZ').join(' + ');
-          const t = [wb.length === 1 ? wbName(wb[0].oz).toUpperCase() : 'BALLS ' + oz, oz + ' BALL', oz].find(t => tw(t, 6.6, true) + 6 <= room) || oz; pg.chip(x + 4 + tcw + 3, yy, t, WB_RGB, [255, 255, 255], 6.6, room); } }
+      if (day && day.type && !outside) { const [bg, fg] = TYPE_COLORS[day.type] || ['#eaeeea', '#17201d']; pg.chip(x + 4, yy, day.type, hexRgb(bg), hexRgb(fg), 6.6, cw - 8); }
       const k = KEY_DATES.get(d); if (k) pg.text(x + cw - 4, yy + 7.5, '★', {size: 7, color: [200, 160, 0], align: 'right'});
       yy += 19;
       const p = outside ? 0 : dayPlanWL(day); const rr = RM.get(d);
@@ -4312,7 +4306,7 @@ const ES_PHRASES = [
   ['in range', 'en rango'], ['Planned', 'Planificado'], ['Actual', 'Real'], ['actual', 'real'], ['Projected', 'Proyectado'],
   ['Key', 'Leyenda'], ['Throws', 'Tiros'], ['Throw', 'Tiro'], ['Detail', 'Detalle'], ['Ups', 'Tandas'], ['Int', 'Int.'],
   // throw types, details and balls
-  ['Game warmup (between innings)', 'Calentamiento de juego (entre entradas)'], ['Game bullpen warmup', 'Calentamiento de bullpen de juego'], ['Moundwork warmup', 'Calentamiento de montículo'], ['Plyo high intensity', 'Plyo de alta intensidad'], ['High intensity plyo', 'Plyo de alta intensidad'], ['High intensity weighted baseball', 'Pelota con peso de alta intensidad'], ['HI plyo', 'Plyo AI'], ['HI weighted ball', 'Pelota con peso AI'], ['High intensity', 'Alta intensidad'], ['Turn & Burn', 'Turn & Burn'], ['Run & Gun', 'Run & Gun'], ['Weighted baseball', 'Pelota con peso'],
+  ['Game warmup (between innings)', 'Calentamiento de juego (entre entradas)'], ['Game bullpen warmup', 'Calentamiento de bullpen de juego'], ['Moundwork warmup', 'Calentamiento de montículo'], ['Plyo high intensity', 'Plyo de alta intensidad'], ['High intensity plyo', 'Plyo de alta intensidad'], ['Weighted baseballs', 'Pelotas con peso'], ['HI plyo', 'Plyo AI'], ['High intensity', 'Alta intensidad'], ['Turn & Burn', 'Turn & Burn'], ['Run & Gun', 'Run & Gun'], ['Weighted baseball', 'Pelota con peso'],
   ['Plyo warmup', 'Calentamiento plyo'], ['Plyo high', 'Plyo alta'], ['Mound warmup', 'Calent. de montículo'], ['Bullpen warmup', 'Calent. de bullpen'], ['Game warmup', 'Calent. de juego'], ['Game bullpen', 'Bullpen de juego'], ['Game pitches', 'Lanzamientos de juego'],
   ['Catch play', 'Catch'], ['Moundwork', 'Trabajo de montículo'], ['Mound', 'Montículo'],
   ['Warmup, 0–60 ft', 'Calentamiento, 0–60 pies'], ['Warmup, 0-60 ft', 'Calentamiento, 0-60 pies'], ['Loosening, 60–90 ft', 'Soltura, 60–90 pies'], ['Loosening, 60-90 ft', 'Soltura, 60-90 pies'],
