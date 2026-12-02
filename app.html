@@ -953,7 +953,7 @@ const wbOz = it => it && it.kind === 'ball' && it.cat !== 'wb_hi' && +it.oz && +
 const WB_DRILLS = ['Stretch', 'Windup', 'Step Back', 'Drop Step', 'Walking Windup', 'Turn & Burn', 'Run & Gun'];
 const HI_HEX = '#f57c00', HI_RGB = [245, 124, 0];
 const isHi = c => c === 'plyo_hi' || c === 'wb_hi';
-const hiText = (it, c) => c === 'wb_hi' ? `High int · ${+it.oz || 5} oz` : 'High intensity';
+const hiText = (it, c) => c === 'wb_hi' ? `${+it.oz || 5} oz` : 'HI INT PLYOS'; // weighted baseballs: just the weight in the orange bubble
 const hiTag = (it, c) => isHi(c) ? ` <span class="hit" title="${c === 'wb_hi' ? 'Weighted baseball, high intensity' : 'High intensity plyo'}">⚡ ${hiText(it, c)}</span>` : '';
 const hiPdf = (it, c) => c === 'wb_hi' ? `HI ${+it.oz || 5}oz` : c === 'plyo_hi' ? 'HI' : '';
 const wbName = oz => `${oz > 5 ? 'Heavy' : 'Light'} ball ${oz} oz`;
@@ -4306,7 +4306,7 @@ const ES_PHRASES = [
   ['in range', 'en rango'], ['Planned', 'Planificado'], ['Actual', 'Real'], ['actual', 'real'], ['Projected', 'Proyectado'],
   ['Key', 'Leyenda'], ['Throws', 'Tiros'], ['Throw', 'Tiro'], ['Detail', 'Detalle'], ['Ups', 'Tandas'], ['Int', 'Int.'],
   // throw types, details and balls
-  ['Game warmup (between innings)', 'Calentamiento de juego (entre entradas)'], ['Game bullpen warmup', 'Calentamiento de bullpen de juego'], ['Moundwork warmup', 'Calentamiento de montículo'], ['Plyo high intensity', 'Plyo de alta intensidad'], ['High intensity plyo', 'Plyo de alta intensidad'], ['Weighted baseballs', 'Pelotas con peso'], ['HI plyo', 'Plyo AI'], ['High intensity', 'Alta intensidad'], ['Turn & Burn', 'Turn & Burn'], ['Run & Gun', 'Run & Gun'], ['Weighted baseball', 'Pelota con peso'],
+  ['Game warmup (between innings)', 'Calentamiento de juego (entre entradas)'], ['Game bullpen warmup', 'Calentamiento de bullpen de juego'], ['Moundwork warmup', 'Calentamiento de montículo'], ['Plyo high intensity', 'Plyo de alta intensidad'], ['High intensity plyo', 'Plyo de alta intensidad'], ['Weighted baseballs', 'Pelotas con peso'], ['HI plyo', 'Plyo AI'], ['High intensity', 'Alta intensidad'], ['HI INT PLYOS', 'PLYOS AI'], ['Turn & Burn', 'Turn & Burn'], ['Run & Gun', 'Run & Gun'], ['Weighted baseball', 'Pelota con peso'],
   ['Plyo warmup', 'Calentamiento plyo'], ['Plyo high', 'Plyo alta'], ['Mound warmup', 'Calent. de montículo'], ['Bullpen warmup', 'Calent. de bullpen'], ['Game warmup', 'Calent. de juego'], ['Game bullpen', 'Bullpen de juego'], ['Game pitches', 'Lanzamientos de juego'],
   ['Catch play', 'Catch'], ['Moundwork', 'Trabajo de montículo'], ['Mound', 'Montículo'],
   ['Warmup, 0–60 ft', 'Calentamiento, 0–60 pies'], ['Warmup, 0-60 ft', 'Calentamiento, 0-60 pies'], ['Loosening, 60–90 ft', 'Soltura, 60–90 pies'], ['Loosening, 60-90 ft', 'Soltura, 60-90 pies'],
