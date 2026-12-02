@@ -82,6 +82,7 @@ body { margin: 0; background: #f4f4f1; font-family: 'IBM Plex Sans', system-ui, 
   --c-plyo_wu: #9aa39f;
   --c-plyo_lm: #9fcf7c;
   --c-plyo_hi: #2e7d32;
+  --c-wb_hi: #8d5a2b;
   --c-cp: #e0b72b;
   --c-mw: #93c4ea;
   --c-mp: #1f62b0;
@@ -101,14 +102,14 @@ body { margin: 0; background: #f4f4f1; font-family: 'IBM Plex Sans', system-ui, 
   :root:not([data-theme="light"]) {
     --bg: #111614; --surface: #19201d; --sunk: #222a27; --ink: #e5ece8; --muted: #9aa7a2; --line: #2f3935;
     --accent: #8db8e3; --accent-soft: #1d2c3b; --good: #6cc492; --good-soft: #17301f; --warn: #e3a64e; --warn-soft: #362812;
-    --bad: #ef8a80; --bad-soft: #3a1c19; --c-plyo_wu: #7d8783; --c-plyo_lm: #94c873; --c-plyo_hi: #55a85a; --c-cp: #e6c24a; --c-mw: #86b8df; --c-mp: #4f8ad6; --c-gbw: #b9a3e3; --c-gbp: #9a6fdc; --c-gw: #eb9a91; --c-gp: #e2564f;
+    --bad: #ef8a80; --bad-soft: #3a1c19; --c-plyo_wu: #7d8783; --c-plyo_lm: #94c873; --c-plyo_hi: #55a85a; --c-wb_hi: #c4935f; --c-cp: #e6c24a; --c-mw: #86b8df; --c-mp: #4f8ad6; --c-gbw: #b9a3e3; --c-gbp: #9a6fdc; --c-gw: #eb9a91; --c-gp: #e2564f;
     --c-ac7: #8db8e3; --c-ac9: #e19a52; --orange-soft: #3b2615; --c-chronic: #4fd1c5; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #111614; --surface: #19201d; --sunk: #222a27; --ink: #e5ece8; --muted: #9aa7a2; --line: #2f3935;
   --accent: #8db8e3; --accent-soft: #1d2c3b; --good: #6cc492; --good-soft: #17301f; --warn: #e3a64e; --warn-soft: #362812;
-  --bad: #ef8a80; --bad-soft: #3a1c19; --c-plyo_wu: #7d8783; --c-plyo_lm: #94c873; --c-plyo_hi: #55a85a; --c-cp: #e6c24a; --c-mw: #86b8df; --c-mp: #4f8ad6; --c-gbw: #b9a3e3; --c-gbp: #9a6fdc; --c-gw: #eb9a91; --c-gp: #e2564f;
+  --bad: #ef8a80; --bad-soft: #3a1c19; --c-plyo_wu: #7d8783; --c-plyo_lm: #94c873; --c-plyo_hi: #55a85a; --c-wb_hi: #c4935f; --c-cp: #e6c24a; --c-mw: #86b8df; --c-mp: #4f8ad6; --c-gbw: #b9a3e3; --c-gbp: #9a6fdc; --c-gw: #eb9a91; --c-gp: #e2564f;
   --c-ac7: #8db8e3; --c-ac9: #e19a52; --orange-soft: #3b2615; --c-chronic: #4fd1c5; color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -477,6 +478,9 @@ select.f-type.none { color: var(--muted); border-style: dashed; }
 .pv-note { background: var(--note-bg); color: var(--note-ink); font-weight: 700; border-radius: 8px; padding: 8px 10px; margin: 0 0 10px; font-size: 15px; }
 .pv-mound { font-weight: 700; color: var(--muted); letter-spacing: .03em; margin: 0 0 8px; font-size: 13px; }
 .pv-cat { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13px; margin: 10px 0 4px; } .pv-cat .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.hit { display: inline-flex; align-items: center; gap: 3px; background: #f57c00; color: #fff !important; font-weight: 800; font-size: .82em; letter-spacing: .03em; text-transform: uppercase; border-radius: 4px; padding: 1px 6px; white-space: nowrap; vertical-align: 1px; opacity: 1 !important; }
+.pv-row.hirow { background: #ffe9d2; box-shadow: inset 0 0 0 2px #f57c00; border-radius: 6px; padding-top: 6px; padding-right: 8px; }
+[data-theme="dark"] .pv-row.hirow { background: #3d2610; } @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pv-row.hirow { background: #3d2610; } }
 .wb { display: inline-flex; align-items: center; gap: 3px; background: #c2185b; color: #fff !important; font-weight: 800; font-size: .82em; letter-spacing: .03em; text-transform: uppercase; border-radius: 4px; padding: 1px 6px; white-space: nowrap; vertical-align: 1px; opacity: 1 !important; }
 .pv-row.wbrow { background: #fde7f0; box-shadow: inset 0 0 0 2px #c2185b; border-radius: 6px; padding-top: 6px; padding-right: 8px; }
 [data-theme="dark"] .pv-row.wbrow { background: #3a1426; } @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pv-row.wbrow { background: #3a1426; } }
@@ -944,7 +948,14 @@ applyTypeStyles();
 const OZ = [11, 9, 7, 6, 5, 4, 3];
 /* Weighted baseballs (anything but the normal 5 oz) get one loud magenta marker everywhere: Builder, Player tab and PDF */
 const WB_HEX = '#c2185b', WB_RGB = [194, 24, 91];
-const wbOz = it => it && it.kind === 'ball' && +it.oz && +it.oz !== 5 ? +it.oz : 0;
+const wbOz = it => it && it.kind === 'ball' && it.cat !== 'wb_hi' && +it.oz && +it.oz !== 5 ? +it.oz : 0; // catch play etc. only: high intensity weighted baseballs get the orange tag
+/* High intensity weighted baseball: its own drills; any weight; workload per throw like a mound throw (planned), raw velocity when measured */
+const WB_DRILLS = ['Stretch', 'Windup', 'Step Back', 'Drop Step', 'Walking Windup', 'Turn & Burn', 'Run & Gun'];
+const HI_HEX = '#f57c00', HI_RGB = [245, 124, 0];
+const isHi = c => c === 'plyo_hi' || c === 'wb_hi';
+const hiText = (it, c) => c === 'wb_hi' ? `High int · ${+it.oz || 5} oz` : 'High intensity';
+const hiTag = (it, c) => isHi(c) ? ` <span class="hit" title="High intensity${c === 'wb_hi' ? ' weighted baseball' : ' plyo'}">⚡ ${hiText(it, c)}</span>` : '';
+const hiPdf = (it, c) => c === 'wb_hi' ? `HI ${+it.oz || 5}oz` : c === 'plyo_hi' ? 'HI' : '';
 const wbName = oz => `${oz > 5 ? 'Heavy' : 'Light'} ball ${oz} oz`;
 const wbTag = oz => oz ? ` <span class="wb" title="Weighted baseball: ${oz} oz (normal is 5 oz)">⚖ ${wbName(oz)}</span>` : '';
 function dayWB(day) { // [{oz, n}] for every weighted ball in the day, heaviest first
@@ -952,11 +963,12 @@ function dayWB(day) { // [{oz, n}] for every weighted ball in the day, heaviest 
   return [...m].sort((a, b) => b[0] - a[0]).map(([oz, n]) => ({oz, n}));
 }
 const wbShort = day => dayWB(day).map(w => `${w.oz} oz`).join(' · ');
-// The ten throw categories, in program order
+// The throw categories, in program order
 const CTX = [
   {id: 'plyo_wu', label: 'Plyo warmup', short: 'Plyo warmup'},
   {id: 'cp', label: 'Catch play', short: 'Catch play'},
-  {id: 'plyo_hi', label: 'Plyo high intensity', short: 'Plyo high'},
+  {id: 'plyo_hi', label: 'High intensity plyo', short: 'HI plyo'},
+  {id: 'wb_hi', label: 'High intensity weighted baseball', short: 'HI weighted ball'},
   {id: 'mw', label: 'Moundwork warmup', short: 'Mound warmup'},
   {id: 'mp', label: 'Moundwork', short: 'Moundwork'},
   {id: 'gbw', label: 'Game bullpen warmup', short: 'Bullpen warmup'},
@@ -968,7 +980,7 @@ const GROUPS = CTX;
 const CTX_G = Object.fromEntries(CTX.map(c => [c.id, c.g]));
 const CTX_BY = Object.fromEntries(CTX.map(c => [c.id, c]));
 // source tags in the loaded data -> categories
-const REMAP = {cp: 'cp', side_wu: 'mw', side: 'mp', pg_wu: 'gbw', pg_side: 'gbp', game_wu: 'gw', game: 'gp'};
+const REMAP = {wb_hi: 'wb_hi', cp: 'cp', side_wu: 'mw', side: 'mp', pg_wu: 'gbw', pg_side: 'gbp', game_wu: 'gw', game: 'gp'};
 const plyoCat = p => (p[2] !== null && p[2] !== undefined && +p[2] >= 3) ? 'plyo_hi' : 'plyo_wu';
 // Old 'plyo light/moderate' items (plans, versions, self-reports) -> the two current plyo options
 const normPlyo = (cat, i) => (cat === 'plyo_lm' || !cat) ? ((i !== null && i !== undefined && i !== '' && +i >= 3) ? 'plyo_hi' : 'plyo_wu') : cat;
@@ -1129,7 +1141,7 @@ let AGG = new Map();
 // Self-reports: kept on their own, and used as the day's actual only when no device data exists for that date
 let selfReports = new Map();
 const DEVICE_DATES = new Set(), DEVICE_CATS = new Map();
-function reportItemWL(r) { return r.kind === 'game' ? GAME_BASE * (+r.n || 0) : itemWL({kind: r.kind, cat: r.cat, name: r.name, ball: r.ball, n: +r.n || 0, i: r.i, oz: 5}); }
+function reportItemWL(r) { return r.kind === 'game' ? GAME_BASE * (+r.n || 0) : itemWL({kind: r.kind, cat: r.cat, name: r.name, ball: r.ball, n: +r.n || 0, i: r.i, oz: r.oz || 5}); }
 const reportTotals = rep0 => ({n: rep0.items.reduce((s, r) => s + (+r.n || 0), 0), wl: rep0.items.reduce((s, r) => s + reportItemWL(r), 0)});
 function buildAgg(mx) {
   const A = new Map();
@@ -1224,6 +1236,7 @@ function itemWL(it, day) {
   if (it.kind === 'plyo') { const pc = normPlyo(it.cat, it.i); if (pc === 'plyo_wu' && !(+it.i >= 1)) return 0; const b = PLYO_BASE[it.ball]; return b ? it.n * b * mult(it.i) : 0; }
   // Game: 87.5 per pitch. The sheet's old innings term (6 warmups per inning at 79 x 0.8) now lives in the Game warmup item, per up.
   if (it.kind === 'game') return GAME_BASE * (+it.pitches || 0) + (it.ups === undefined ? (+it.innings || 0) * 6 * 79 * 0.8 : 0);
+  if (it.cat === 'wb_hi') return (+it.n || 0) * (BAND_BASE.mound || 79) * mult(it.i); // every weight counts the same as a mound throw
   return effN(it, day) * (BAND_BASE[it.name] || 0) * mult(it.i);
 }
 const dayPlanWL = day => day ? day.items.reduce((s, it) => s + itemWL(it, day), 0) : 0;
@@ -1485,16 +1498,16 @@ const tlLong = d => `${DOW[dow(d)]} ${nice(d)}, ${d.slice(0, 4)}`;
 const TL = {date: null, lo: null, hi: null};
 const TLID = {tl: {ch: 'ch-tl', table: 'tl-table', plyo: 'tl-plyo', note: 'tl-note', date: 'tl-date'}, pv: {ch: 'pv-tl-ch', table: 'pv-tl-table', plyo: 'pv-tl-plyo', note: 'pv-tl-note'}};
 const tlEl = (w, k) => document.getElementById(TLID[w][k]);
-const TL_GROUPS = {plyo_wu: 'Plyo warmup', cp: 'Catch play', plyo_hi: 'Plyo high', bullpen: 'Bullpen', game: 'Game'};
+const TL_GROUPS = {plyo_wu: 'Plyo warmup', cp: 'Catch play', plyo_hi: 'High intensity plyo', bullpen: 'Bullpen', game: 'Game'};
 function tlGroupKey(v) { const t = s_(v).toLowerCase(); return /plyo.*(warm|wu)/.test(t) ? 'plyo_wu' : /plyo.*(high|hi)/.test(t) ? 'plyo_hi' : /catch|^cp$/.test(t) ? 'cp' : /bullpen|side|mound/.test(t) ? 'bullpen' : /game/.test(t) ? 'game' : ''; }
 const tlSecs = t => { const m = /^(\d{1,2}):(\d\d):(\d\d(?:\.\d+)?)/.exec(s_(t)); return m && +m[1] < 24 ? +m[1] * 3600 + +m[2] * 60 + +m[3] : null; };
 const tlHM = x => { if (x === null || x === undefined) return '–'; x = Math.round(x); const h = Math.floor(x / 3600) % 24, mi = Math.floor(x % 3600 / 60); return `${h % 12 || 12}:${String(mi).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
 const tlDur = x => { x = Math.max(0, Math.round(x)); const m = Math.floor(x / 60), sec = x % 60; return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : m ? `${m}m${sec ? ' ' + sec + 's' : ''}` : `${sec}s`; };
 const tlSpan = (a, b) => { const x = tlHM(a), y = tlHM(b); return x.slice(-2) === y.slice(-2) ? `${x.slice(0, -3)}–${y}` : `${x}–${y}`; };
 const tlHasTimes = d => throws.some(t => t[0] === d && tlSecs(t[1]) !== null);
-const TL_KIND = {cp: 'cp', mw: 'mound', mp: 'mound', gbw: 'gbullpen', gbp: 'gbullpen', gw: 'game', gp: 'game'};
-const TL_LABEL = {plyo_wu: 'Plyo warmup', cp: 'Catch play', plyo_hi: 'Plyo high', mound: 'Bullpen (side / T&F)', gbullpen: 'Game bullpen', game: 'Game'};
-const TL_RULEKEY = {plyo_wu: 'plyo_wu', cp: 'cp', plyo_hi: 'plyo_hi', mound: 'bullpen', gbullpen: 'bullpen', game: 'game', inning: 'game'};
+const TL_KIND = {wb_hi: 'wb_hi', cp: 'cp', mw: 'mound', mp: 'mound', gbw: 'gbullpen', gbp: 'gbullpen', gw: 'game', gp: 'game'};
+const TL_LABEL = {wb_hi: 'High intensity weighted baseball', plyo_wu: 'Plyo warmup', cp: 'Catch play', plyo_hi: 'High intensity plyo', mound: 'Bullpen (side / T&F)', gbullpen: 'Game bullpen', game: 'Game'};
+const TL_RULEKEY = {wb_hi: 'plyo_hi', plyo_wu: 'plyo_wu', cp: 'cp', plyo_hi: 'plyo_hi', mound: 'bullpen', gbullpen: 'bullpen', game: 'game', inning: 'game'};
 function tlRule(a, b) { const role = S.role || 'starter'; const f = TL_RULEKEY[a], t = TL_RULEKEY[b]; return REST_RULES.find(r => r.from === f && r.to === t && r.role === role) || REST_RULES.find(r => r.from === f && r.to === t && r.role === 'all') || null; }
 /* one day's activities, in time order */
 function tlBuild(d) {
@@ -2096,7 +2109,7 @@ function itemRow(date, idx, it) {
   let ball, count, inten;
   if (it.kind === 'plyo') { ball = sel(ballOpts(it), it.ball, 'f-ball') + (it.ball && (c !== 'plyo_wu' || +it.i >= 1) && !PLYO_BASE[it.ball] ? ' <span class="est" title="This ball has no base yet, so it counts 0">no base</span>' : ''); count = num(it.n, 'f-n', 'Throws'); }
   else if (it.kind === 'game') { ball = num(it.ups ?? it.innings, 'f-ups', 'Innings') + ' <span class="muted">inn</span>'; count = num(it.pitches, 'f-pit', 'Pitches') + ' <span class="muted">pitches</span>'; }
-  else { ball = sel(OZ.map(o => [o, o + ' oz']), it.oz, 'f-oz'); count = num(it.n, 'f-n', 'Throws') + upsBits(it, dayObj, c, date, idx); }
+  else { ball = sel(OZ.map(o => [o, o + ' oz']), it.oz, c === 'wb_hi' ? 'f-oz f-ozhi' : 'f-oz'); count = num(it.n, 'f-n', 'Throws') + upsBits(it, dayObj, c, date, idx); }
   inten = it.kind === 'game' ? '<span class="muted">—</span>' : sel(intOptions(it, c), it.i ?? '', 'f-i', ` data-tip="${esc(intTip(c, sv))}"`);
   const fill = needsFill(it) ? `<tr class="fillrow"><td colspan="7">⚠ Fill in the ${esc(CTX_BY[c].label.toLowerCase())} throws for this day.</td></tr>` : '';
   const rg0 = bandText(bandFor(it, dayObj));
@@ -2116,13 +2129,13 @@ function dayNums(date) {
 // ---------- starting checklist ("ghost" lines) ----------
 // Every throw option shows on each day in the Builder as a faded line; filling in a count or intensity turns it into a real line.
 // Ghost lines are never saved, counted, copied or printed. Plyo warmup, plyo high and moundwork always offer one more blank line.
-const GHOST_SLOTS = () => [{k: 'plyo_wu', c: 'plyo_wu', multi: true}, ...SUBTYPES.cp.map(b => ({k: 'cp_' + b, c: 'cp', name: b})), {k: 'plyo_hi', c: 'plyo_hi', multi: true},
+const GHOST_SLOTS = () => [{k: 'plyo_wu', c: 'plyo_wu', multi: true}, ...SUBTYPES.cp.map(b => ({k: 'cp_' + b, c: 'cp', name: b})), {k: 'plyo_hi', c: 'plyo_hi', multi: true}, {k: 'wb_hi', c: 'wb_hi', multi: true},
   {k: 'mw', c: 'mw'}, {k: 'mp', c: 'mp'}, {k: 'gbw', c: 'gbw'}, {k: 'gbp', c: 'gbp'}, {k: 'gw', c: 'gw'}, {k: 'gp', c: 'gp'}];
 const ghostSlot = k => GHOST_SLOTS().find(s => s.k === k);
 B.ghostPend = {}; B.ghostShow = {};
 /* Day blueprints: which lines each day type starts with (Master file's DayBlueprints tab; these are the built-in defaults).
    Columns in order: plyo warmup, the six catch play distances, plyo high, moundwork warmup, moundwork (T&F / Side / x), bullpen warmup, bullpen, game warmup, game */
-const BP_COLS = ['plyo_wu', 'cp_warmup', 'cp_loosen', 'cp_rampup', 'cp_longtoss', 'cp_pulldown', 'cp_flat', 'plyo_hi', 'mw', 'mp', 'gbw', 'gbp', 'gw', 'gp'];
+const BP_COLS = ['plyo_wu', 'cp_warmup', 'cp_loosen', 'cp_rampup', 'cp_longtoss', 'cp_pulldown', 'cp_flat', 'plyo_hi', 'mw', 'mp', 'gbw', 'gbp', 'gw', 'gp', 'wb_hi']; // wb_hi: an optional 16th column; without it, it follows high intensity plyo
 const BP_DEFAULT = [
   ['Off'], ['Plyo Recovery', 'x'],
   ['Recovery', 'x', 'x', 'x', '', '', '', 'x'],
@@ -2155,6 +2168,7 @@ function setBlueprints(rows, merge) {
   const m = merge ? new Map(BLUEPRINTS) : new Map(); /* sheet rows override the built-in ones; day types missing from the sheet keep theirs */
   for (const r of rows) { const ty = normType(String(r[0] ?? '').trim()); if (!ty) continue; const slots = new Set(); let mp = '';
     BP_COLS.forEach((k, j) => { const v = String(r[j + 1] ?? '').trim(); if (!v) return; slots.add(k); if (k === 'mp') mp = /side/i.test(v) ? 'side' : /t\s*&\s*f|touch/i.test(v) ? 'tf' : ''; });
+    if (r[BP_COLS.indexOf('wb_hi') + 1] === undefined && slots.has('plyo_hi')) slots.add('wb_hi');
     m.set(ty, {slots, mp}); }
   BLUEPRINTS = m;
 }
@@ -2171,7 +2185,7 @@ function ghostsFor(date, day) {
   const bp = !B.ghostShow[date] && day.type ? BLUEPRINTS.get(day.type) : null;
   if (day.type === 'Off' && !B.ghostShow[date] && !bp) return [];
   const has = s => day.items.some(x => itemCat(x, day) === s.c && (!s.name || x.name === s.name));
-  return GHOST_SLOTS().filter(s => (!bp || bp.slots.has(s.k)) && (s.multi || !has(s))).map(s => { const it = ghostItem(date, s); return {s, it, rank: s.multi ? Math.floor(orderRank(it, day) / 10) * 10 + 9.5 : orderRank(it, day)}; });
+  return GHOST_SLOTS().filter(s => (!bp || bp.slots.has(s.k)) && (s.multi || !has(s))).map(s => { const it = ghostItem(date, s); return {s, it, rank: s.multi ? (isHi(s.c) ? orderRank(it, day) + 0.15 : Math.floor(orderRank(it, day) / 10) * 10 + 9.5) : orderRank(it, day)}; });
 }
 function ghostize(html, s) {
   let h = html.replace(/ data-i="G"/g, ` data-g="${s.k}"`).replace(/ data-wl="[^"]*\|G"/g, '').replace(/<button[^>]*f-del[^>]*>✕<\/button>/g, '')
@@ -2190,7 +2204,7 @@ const ghostToggle = (date, day) => day.type && (day.type === 'Off' || BLUEPRINTS
 function renderDay(date) { return B.mode === 'month' && !isNarrow() ? renderDayFull(date) : renderDayCompact(date); }
 // Compact day column for the horizontal week editor
 const BAND_SHORT = {tf: 'T&F', warmup: '0–60 ft', loosen: '60–90 ft', rampup: '90–120 ft', longtoss: 'Long toss 120–300 ft', pulldown: 'Pulldown', flat: 'Flatground', mound: 'Mound', side: 'Side', ups: 'Ups'};
-const CAT_SHORT = {plyo_wu: 'PW · Plyo warmup', plyo_hi: 'PH · Plyo high intensity', gp: 'G · Game', cp: 'CP · Catch play', mw: 'MW · Moundwork warmup', mp: 'MP · Moundwork', gbw: 'BW · Game bullpen warmup', gbp: 'BP · Game bullpen', gw: 'GW · Game warmup (between innings)'};
+const CAT_SHORT = {plyo_wu: 'PW · Plyo warmup', plyo_hi: 'PH · High intensity plyo', wb_hi: 'WB · High intensity weighted baseball', gp: 'G · Game', cp: 'CP · Catch play', mw: 'MW · Moundwork warmup', mp: 'MP · Moundwork', gbw: 'BW · Game bullpen warmup', gbp: 'BP · Game bullpen', gw: 'GW · Game warmup (between innings)'};
 function renderDayCompact(date) {
   const day = B.draft[date] || {type: '', note: '', items: []};
   const types = DAY_TYPES.includes(day.type) ? DAY_TYPES : DAY_TYPES.concat([day.type]);
@@ -2204,19 +2218,20 @@ function renderDayCompact(date) {
     const sv = subValue(it, c), so = subOptions(it, c, true);
     const catS = S_(CTX.map(x => [x.id, CAT_SHORT[x.id]]), c, 'f-tcat', i, 'Throw');
     const newing = B.newDrill === `${date}|${i}`;
-    const sub = so ? (newing ? `<span class="newdrill"><input type="text" class="f-newdrill" data-d="${date}" data-i="${i}" placeholder="Drill name" maxlength="40"><button type="button" class="f-newdrill-ok" data-d="${date}" data-i="${i}">Add</button></span>` : S_(so, sv, 'f-sub', i, isPlyoCat(c) ? 'Drill' : 'Type')) : `<span class="glab">${it.kind === 'game' ? 'Game' : esc(CTX_BY[c].short)}</span>`;
+    const sub = so ? (newing ? `<span class="newdrill"><input type="text" class="f-newdrill" data-d="${date}" data-i="${i}" placeholder="Drill name" maxlength="40"><button type="button" class="f-newdrill-ok" data-d="${date}" data-i="${i}">Add</button></span>` : S_(so, sv, 'f-sub', i, isPlyoCat(c) || c === 'wb_hi' ? 'Drill' : 'Type')) : `<span class="glab">${it.kind === 'game' ? 'Game' : esc(CTX_BY[c].short)}</span>`;
     const intS = it.kind === 'game' ? '' : `<select class="f-i" data-d="${date}" data-i="${i}" aria-label="Intensity" data-tip="${esc(intTip(c, sv))}">${intOptions(it, c).map(o => `<option value="${o[0]}" ${String(o[0]) === String(it.i ?? '') ? 'selected' : ''}>${o[1]}</option>`).join('')}</select>`;
     if (it.kind === 'plyo') rows = `<div class="r1">${catS}${sub}${del}</div><div class="r2">${S_(ballOpts(it, true), it.ball, 'f-ball', i, 'Ball')}${N_(it.n, 'f-n', i, 'Throws')}${intS}${wl}</div>`;
     else if (it.kind === 'game') rows = `<div class="r1">${catS}${sub}${del}</div><div class="r2 g">${N_(it.ups ?? it.innings, 'f-ups', i, 'Innings')}${N_(it.pitches, 'f-pit', i, 'Pitches')}${wl}</div>`;
-    else rows = `<div class="r1">${catS}${sub}${del}</div><div class="r2">${S_(OZ.map(o => [o, o + 'oz']), it.oz, 'f-oz', i, 'Ball weight')}${N_(it.n, 'f-n', i, 'Throws')}${intS}${wl}</div>`;
+    else rows = `<div class="r1">${catS}${sub}${del}</div><div class="r2">${S_(OZ.map(o => [o, o + 'oz']), it.oz, c === 'wb_hi' ? 'f-oz f-ozhi' : 'f-oz', i, 'Ball weight')}${N_(it.n, 'f-n', i, 'Throws')}${intS}${wl}</div>`;
     if (B.mode === 'day' || isNarrow()) {
       const chip = (cls, v, label, on, tip = '') => `<button type="button" class="chip-opt ${cls} ${on ? 'on' : ''}" data-d="${date}" data-i="${i}" data-v="${esc(String(v))}"${tip ? ` data-tip="${esc(tip)}"` : ''} aria-pressed="${on}">${esc(label)}</button>`;
       const catBig = S_(CTX.map(x => [x.id, x.label]), c, 'f-tcat', i, 'Throw');
       const subRow = isPlyoCat(c) ? `<div class="prow">${newing ? sub : S_(so, sv, 'f-sub', i, 'Drill')}${S_(ballOpts(it), it.ball, 'f-ball', i, 'Ball')}</div>`
+        : c === 'wb_hi' ? `<div class="prow">${S_(so, sv, 'f-sub', i, 'Drill')}</div>`
         : SUBTYPES[c] ? `<div class="chiprow">${SUBTYPES[c].map(n => chip('f-subchip', n, BAND_SHORT[n] || BAND_LABEL[n], n === sv)).join('')}</div>` : '';
       const ints = it.kind === 'game' ? '' : `<div class="chiprow ints"><span class="clab">Intensity</span>${intOptions(it, c).filter(o => o[0] !== '').map(o => chip('f-ichip', o[0], o[1], String(o[0]) === String(it.i ?? ''), `${o[0]}: ${INT_DESC[o[0]] || ''}`)).join('')}</div>`;
       const nums = it.kind === 'game' ? `<div class="prow">${N_(it.ups ?? it.innings, 'f-ups', i, 'Innings')}${N_(it.pitches, 'f-pit', i, 'Pitches')}${wl}</div>`
-        : `<div class="prow">${it.kind === 'ball' ? S_(OZ.map(o => [o, o + ' oz']), it.oz, 'f-oz', i, 'Ball weight') : ''}${N_(it.n, 'f-n', i, 'Throws')}${wl}</div>`;
+        : `<div class="prow">${it.kind === 'ball' ? S_(OZ.map(o => [o, o + ' oz']), it.oz, c === 'wb_hi' ? 'f-oz f-ozhi' : 'f-oz', i, 'Ball weight') : ''}${N_(it.n, 'f-n', i, 'Throws')}${wl}</div>`;
       rows = `<div class="r1p">${catBig}${del}</div>${subRow}${nums}${ints}`;
     }
     if (it.kind === 'ball' && ['mp', 'mw', 'gw', 'gbp', 'gbw'].includes(c)) rows += `<div class="r3">${upsBits(it, day, c, date, i)}</div>`;
@@ -2432,8 +2447,8 @@ function planRowsTable(day, d) {
     const first = c !== prevC; prevC = c; // name a throw type once, on its first row
     // Throw = the category name; Detail = only what the editor's Detail picker holds (drill + ball, distance, T&F/Side)
     const sv = subValue(it, c);
-    const detail = isPlyoCat(c) ? `${esc(it.name)} <span style="opacity:.7">${esc((BALL_LABEL[it.ball] || it.ball).replace(/ \d+ g$/, ''))}</span>` : SUBTYPES[c] ? esc(BAND_LABEL[sv] || sv) : '';
-    const oz = wbTag(wbOz(it));
+    const detail = isPlyoCat(c) ? `${esc(it.name)} <span style="opacity:.7">${esc((BALL_LABEL[it.ball] || it.ball).replace(/ \d+ g$/, ''))}</span>` : c === 'wb_hi' ? esc(it.name || 'Drill not set') : SUBTYPES[c] ? esc(BAND_LABEL[sv] || sv) : '';
+    const oz = wbTag(wbOz(it)) + hiTag(it, c);
     const vt = vtFor(it, day); const tg = vt ? ` <span class="tip-vt">↔️ ${vt}</span>` : '';
     const ups = it.kind === 'game' ? (it.ups ? `${it.ups} inn` : '') : (c === 'mp' || c === 'gbp') && it.ups ? `${it.ups} up${it.ups === 1 ? '' : 's'}` : '';
     const n = it.kind === 'game' ? `${+it.pitches || 0}p` : it.perUp ? `${+it.n || 0} × ${upsFor(day, c)} = ${effN(it, day)}` : (+it.n || 0);
@@ -2743,7 +2758,7 @@ const isPlyoCat = c => c === 'plyo_wu' || c === 'plyo_lm' || c === 'plyo_hi';
 function subValue(it, c) { return isPlyoCat(c) ? it.name : c === 'mp' ? (it.name === 'side' ? 'side' : it.name === '' ? '' : 'tf') : it.name; }
 function intRange(c, sv) {
   const ov = INT_OVR[c + '|' + (sv ?? '')] || INT_OVR[c + '|*']; if (ov) return ov;
-  if (c === 'plyo_wu') return [0, 1, 2]; if (c === 'plyo_hi') return [3, 4, 5];
+  if (c === 'plyo_wu') return [0, 1, 2]; if (c === 'plyo_hi' || c === 'wb_hi') return [3, 4, 5];
   if (c === 'cp') return sv === 'warmup' ? [1, 2, 3] : sv === 'pulldown' ? [4, 5] : ['loosen', 'rampup', 'longtoss', 'flat'].includes(sv) ? [1, 2, 3, 4] : [1, 2, 3, 4, 5];
   if (c === 'mp') return sv === 'side' ? [3, 4, 5] : [1, 2, 3];
   return [1, 2, 3, 4, 5];
@@ -2751,6 +2766,7 @@ function intRange(c, sv) {
 const clampInt = (i, r) => r.includes(i) ? i : r.reduce((a, b) => Math.abs(b - (i ?? r[0])) < Math.abs(a - (i ?? r[0])) ? b : a, r[0]);
 function subOptions(it, c, short) {
   if (isPlyoCat(c)) { const all = [...new Set(PLYO_DRILLS.concat(MASTER_DRILLS, CUSTOM_DRILLS))]; return (it.name ? [] : [['', 'Pick drill…']]).concat(all.map(n => [n, n])).concat(!it.name || all.includes(it.name) ? [] : [[it.name, it.name]]).concat(it.ghost ? [] : [['__new__', '+ New drill…']]); }
+  if (c === 'wb_hi') return (it.name ? [] : [['', 'Pick drill…']]).concat(WB_DRILLS.map(n => [n, n])).concat(!it.name || WB_DRILLS.includes(it.name) ? [] : [[it.name, it.name]]);
   if (c === 'mp' && !it.name) return [['', short ? 'T&F / Side…' : 'Pick T&F or Side…']].concat(SUBTYPES.mp.map(n => [n, short ? (BAND_SHORT[n] || BAND_LABEL[n]) : BAND_LABEL[n]]));
   if (SUBTYPES[c]) return SUBTYPES[c].map(n => [n, short ? (BAND_SHORT[n] || BAND_LABEL[n]) : BAND_LABEL[n]]);
   return null;
@@ -2761,6 +2777,7 @@ function makeItem(c, prev) {
   const n = prev ? (prev.kind === 'game' ? prev.pitches : prev.n) : null;
   if (isPlyoCat(c)) { const keep = prev && prev.kind === 'plyo'; return {kind: 'plyo', cat: c, name: keep ? prev.name : (c === 'plyo_wu' ? 'Reverse Throw' : 'Janitor'), ball: keep ? prev.ball : (c === 'plyo_wu' ? 'black' : 'blue'), n: n ?? (c === 'plyo_wu' ? 10 : 3), i: clampInt(prev ? prev.i : (c === 'plyo_wu' ? 0 : 4), intRange(c)) }; }
   if (c === 'gp') return {kind: 'game', name: 'game', pitches: n ?? 60, ups: prev && prev.ups ? prev.ups : 1};
+  if (c === 'wb_hi') { const keep = prev && prev.cat === 'wb_hi'; return {kind: 'ball', cat: 'wb_hi', name: keep ? prev.name : '', oz: keep ? prev.oz : 5, n: n ?? 3, i: clampInt(prev ? prev.i : 4, intRange(c))}; }
   const d0 = {cp: ['loosen', 10, 2], mw: ['mound', 0, 2], mp: ['tf', 15, 2], gbw: ['mound', 0, 2], gbp: ['side', 25, 4], gw: ['ups', 0, 3]}[c];
   const it = {kind: 'ball', cat: c, name: d0[0], oz: prev && prev.oz ? prev.oz : 5, n: n ?? d0[1], i: null};
   it.i = clampInt(prev && prev.i !== null && prev.i !== undefined ? prev.i : d0[2], intRange(c, subValue(it, c)));
@@ -2780,7 +2797,8 @@ function mvBtns(day, date, i) {
 }
 const catIndex = (it, day) => CTX.findIndex(x => x.id === itemCat(it, day));
 // Default order of a day: plyo warmup, catch play, plyo high, then the rest in CTX order, and inside catch play / moundwork the detail order (0-60 ft ... flatground; T&F, side)
-const orderRank = (it, day) => { const c = itemCat(it, day); if (c === 'plyo_hi') return CTX.findIndex(x => x.id === 'cp') * 10 + 9; // plyo high defaults to right after catch play
+const orderRank = (it, day) => { const c = itemCat(it, day); if (c === 'plyo_hi') return CTX.findIndex(x => x.id === 'cp') * 10 + 9; // high intensity plyo defaults to right after catch play
+  if (c === 'wb_hi') return CTX.findIndex(x => x.id === 'cp') * 10 + 9.5; // then high intensity weighted baseball
   const s = SUBTYPES[c] ? Math.max(0, SUBTYPES[c].indexOf(subValue(it, c))) : 0; return catIndex(it, day) * 10 + s; };
 function insertItem(day, item) { const k = orderRank(item, day); let pos = day.items.findIndex(x => orderRank(x, day) > k); if (pos < 0) pos = day.items.length; day.items.splice(pos, 0, item); return pos; }
 function addWithWarmup(day, c) {
@@ -3090,7 +3108,7 @@ function setupBuilder() {
       if (t.classList.contains('f-i')) { if (t.value !== '') ghostMake(d, k, {i: +t.value}); return; }
       if (t.classList.contains('f-sub')) { ghostPending(d, k, {name: t.value}); return; }
       if (t.classList.contains('f-ball')) { ghostPending(d, k, {ball: t.value}); return; }
-      if (t.classList.contains('f-oz')) { t.classList.toggle('wbsel', +t.value !== 5); ghostPending(d, k, {oz: +t.value}); return; }
+      if (t.classList.contains('f-oz')) { if (!t.classList.contains('f-ozhi')) t.classList.toggle('wbsel', +t.value !== 5); ghostPending(d, k, {oz: +t.value}); return; }
       if (t.classList.contains('f-perup')) { ghostPending(d, k, {perUp: t.checked}); return; }
       return; }
     if (t.classList.contains('f-ups')) { redrawDay(d); if (B.mode === 'month') renderCalendar(); return; }
@@ -3120,7 +3138,7 @@ function setupBuilder() {
     }
     if (t.classList.contains('f-ball')) { it.ball = t.value; redraw(); }
     if (t.classList.contains('f-perup')) { it.perUp = t.checked; markDirty(); redraw(); updateAfterEdit(d); return; }
-    if (t.classList.contains('f-oz')) { it.oz = +t.value; t.classList.toggle('wbsel', +t.value !== 5); }
+    if (t.classList.contains('f-oz')) { it.oz = +t.value; if (!t.classList.contains('f-ozhi')) t.classList.toggle('wbsel', +t.value !== 5); }
     if (t.classList.contains('f-i')) it.i = t.value === '' ? null : +t.value;
     markDirty(); updateAfterEdit(d);
   });
@@ -3284,7 +3302,7 @@ const MASTER_TABS = {RestRules: 'A2:E', Seasons: 'A2:G', KeyDates: 'A2:C', Pitch
 const MASTER_PITCHER = LIVE_SITE ? {} : {will: 'P001', test1: 'P900'}; // prototype pitcher -> Master pitcher_id
 const localIdFor = pid => Object.keys(MASTER_PITCHER).find(k => MASTER_PITCHER[k] === pid) || pid;
 let MASTER_MAX = null, maxTouched = false;
-const DEFAULT_CAT_COLORS = {plyo_wu: '#9aa39f', plyo_lm: '#9fcf7c', plyo_hi: '#2e7d32', cp: '#e0b72b', mw: '#93c4ea', mp: '#1f62b0', gbw: '#c6b1e8', gbp: '#6f3fb0', gw: '#f2a59d', gp: '#c62f2f'};
+const DEFAULT_CAT_COLORS = {plyo_wu: '#9aa39f', plyo_lm: '#9fcf7c', plyo_hi: '#2e7d32', wb_hi: '#8d5a2b', cp: '#e0b72b', mw: '#93c4ea', mp: '#1f62b0', gbw: '#c6b1e8', gbp: '#6f3fb0', gw: '#f2a59d', gp: '#c62f2f'};
 const masterRows = {}; let masterApplied = 0, masterWhen = null, MASTER_DRILLS = [];
 const masterStatus = html => { const el = document.getElementById('master-status'); if (el) el.innerHTML = html; };
 const s_ = v => String(v ?? '').trim();
@@ -3623,6 +3641,7 @@ const actName = (it, day) => {
   if (isPlyoCat(c)) return `${it.name || 'Plyo'} (${(BALL_LABEL[it.ball] || it.ball || '').replace(/ \d+ g$/, '')})`;
   if (c === 'cp') return ({warmup: 'Catch 0-60 ft', loosen: 'Catch 60-90 ft', rampup: 'Catch 90-120 ft', longtoss: 'Long toss 120-300 ft', pulldown: 'Pulldown', flat: 'Flatground'})[sv] || 'Catch play';
   if (c === 'mp') return sv === 'side' ? 'Side' : 'Mound T&F';
+  if (c === 'wb_hi') return it.name || 'Weighted baseball';
   return ({mw: 'Mound warmup', gbw: 'Bullpen warmup', gbp: 'Game bullpen', gw: 'Game warmup', gp: 'Game'})[c] || CTX_BY[c].short;
 };
 function pdfWeekPages(from, to, opt) {
@@ -3667,15 +3686,18 @@ function pdfWeekPages(from, to, opt) {
       yy += 10;
       if (!outside && day) for (const it of day.items) {
         yy += RH; const c = itemCat(it, day), wo = wbOz(it);
+        const hp = hiPdf(it, c);
         if (wo) pg.rect(x + 2.4, yy - 6, cw - 4.8, RH - 0.9, [253, 228, 238], WB_RGB, 0.8); // weighted ball: the whole row is outlined in magenta
+        else if (hp) pg.rect(x + 2.4, yy - 6, cw - 4.8, RH - 0.9, [255, 233, 210], HI_RGB, 0.8); // high intensity: outlined in orange
         pg.rect(x + 3, yy - 5.6, 1.6, 6.4, hexRgb(DEFAULT_CAT_COLORS[c]));
         { const vr = opt.velo ? bandRange(bandFor(it, day)) : null, vs = vr ? `${vr[0]}-${vr[1]}` : '', vw = vs ? tw(vs, 5, true) + 3 : 0;
-          const wt = wo ? `${wo}oz` : '', ww = wt ? tw(wt, 4.8, true) + 8 : 0;
-          const aw = cR - cA - 11 - vw - ww; let nm = actFit(it, day, 5.8, aw);
+          let wt = wo ? `${wo}oz` : hp, ww = wt ? tw(wt, 4.8, true) + 6 : 0;
+          let aw = cR - cA - 11 - vw - ww, nm = actFit(it, day, 5.8, aw);
+          if (c === 'plyo_hi' && tw(nm, 5.1) > aw) { wt = ''; aw += ww; ww = 0; nm = actFit(it, day, 5.8, aw); } // no room for the tag: the orange outline still marks it
           if (wo && tw(nm, 5.8, true) > aw) nm = nm.replace(/^Catch /, '').replace(/^Long toss /, 'LT '); // short name so the weight tag fits
           if (wo && tw(nm, 5.8, true) > aw) nm = nm.replace(/ ft$/, '');
-          const gpr = c === 'gp', fs = gpr ? (tw(nm, 6.4, true) <= aw ? 6.4 : 5.8) : tw(nm, 5.8, !!wo) <= aw ? 5.8 : 5.1; pg.text(cA, yy, nm, {size: fs, w: aw, bold: !!wo || gpr, color: gpr ? GP_INK : undefined});
-          if (wt) pg.chip(cA + Math.min(tw(nm, fs, true), aw) + 2, yy - 5.5, wt, WB_RGB, [255, 255, 255], 4.8);
+          const bw = !!wo, gpr = c === 'gp', fs = gpr ? (tw(nm, 6.4, true) <= aw ? 6.4 : 5.8) : tw(nm, 5.8, bw) <= aw ? 5.8 : 5.1; pg.text(cA, yy, nm, {size: fs, w: aw, bold: bw || gpr, color: gpr ? GP_INK : undefined});
+          if (wt) pg.chip(cA + Math.min(tw(nm, fs, bw), aw) + 2, yy - 5.5, wt, wo ? WB_RGB : HI_RGB, [255, 255, 255], 4.8);
           if (vs) pg.text(cR - 12, yy, vs, {size: 5, bold: true, color: [31, 98, 176], align: 'right'}); }
         pg.text(cR, yy, it.kind === 'game' ? `${+it.pitches || 0}p` : String(it.kind === 'ball' ? effN(it, day) : +it.n || 0), {size: c === 'gp' ? 6.6 : 6, bold: true, align: 'right', color: c === 'gp' ? GP_INK : undefined});
         pg.text(cI, yy, it.kind === 'game' ? '' : String(it.i ?? '-'), {size: 6, align: 'right'});
@@ -3810,8 +3832,8 @@ function pvItems(day, d) {
     const mk = modeKey(c, d, day.type), mt = d && pvShowMT(d) && mk && !shownMT.has(mk) ? targetFor(mk, d, day.type) : null; if (mt) shownMT.add(mk);
     const mtBox = mt ? `<div class="pv-mt">🎯 Mode target <b>${mt.mph} mph</b><small>Most of your ${modeWho(mk)} ${mk === 'cp' ? '' : 'in ' + esc(MODE_LABEL[mk].toLowerCase()) + ' '}today should land here.</small></div>` : '';
     const sv = subValue(it, c);
-    const detail = isPlyoCat(c) ? `${esc(it.name)} · ${esc((BALL_LABEL[it.ball] || it.ball).replace(/ \d+ g$/, ''))}` : SUBTYPES[c] ? esc(BAND_LABEL[sv] || sv) : '';
-    const oz = wbTag(wbOz(it));
+    const detail = isPlyoCat(c) ? `${esc(it.name)} · ${esc((BALL_LABEL[it.ball] || it.ball).replace(/ \d+ g$/, ''))}` : c === 'wb_hi' ? esc(it.name || 'Weighted baseball') : SUBTYPES[c] ? esc(BAND_LABEL[sv] || sv) : '';
+    const oz = wbTag(wbOz(it)) + hiTag(it, c);
     let count;
     if (it.kind === 'game') count = `<b>${+it.pitches || 0}</b><small>pitches${it.ups ? ` · ${it.ups} inn` : ''}</small>`;
     else if (it.perUp) { const u = upsFor(day, c); count = `<b>${effN(it, day)}</b><small>${+it.n || 0} per ${c === 'gw' ? 'inning' : 'up'} × ${u}</small>`; }
@@ -3819,7 +3841,7 @@ function pvItems(day, d) {
     const inten = it.kind === 'game' || it.i === null || it.i === undefined ? '' : `<span class="pv-int">Intensity ${it.i}</span> <span class="muted">${esc(INT_DESC[it.i] || '')}</span>`;
     const fill = needsFill(it) ? '<div class="pv-fill">⚠ Warmup count to be set by your coach</div>' : '';
     const vb = !d || pvShowVT(d) ? vtFor(it, day) : ''; const velo = vb ? `<div class="pv-velo">↔️ ${vb}</div>` : '';
-    return `${first ? `<div class="pv-cat"><i class="sw" style="background:${CTX_BY[c].color}"></i>${esc(CTX_BY[c].label)}</div>` : ''}${mtBox}<div class="pv-row${wbOz(it) ? ' wbrow' : ''}${c === 'gp' ? ' gprow' : ''}" style="border-left-color:${CTX_BY[c].color}"><div class="pv-l">${c === 'gp' ? `<div class="pv-what">${day.type === 'Live BP' ? 'LIVE BP PITCHES' : 'GAME PITCHES'}</div>` : detail || oz ? `<div class="pv-what">${detail}${oz}</div>` : ''}${inten ? `<div class="pv-i">${inten}</div>` : ''}${velo}${fill}</div><div class="pv-n">${count}</div></div>`;
+    return `${first ? `<div class="pv-cat"><i class="sw" style="background:${CTX_BY[c].color}"></i>${esc(CTX_BY[c].label)}</div>` : ''}${mtBox}<div class="pv-row${wbOz(it) ? ' wbrow' : ''}${isHi(c) ? ' hirow' : ''}${c === 'gp' ? ' gprow' : ''}" style="border-left-color:${CTX_BY[c].color}"><div class="pv-l">${c === 'gp' ? `<div class="pv-what">${day.type === 'Live BP' ? 'LIVE BP PITCHES' : 'GAME PITCHES'}</div>` : detail || oz ? `<div class="pv-what">${detail}${oz}</div>` : ''}${inten ? `<div class="pv-i">${inten}</div>` : ''}${velo}${fill}</div><div class="pv-n">${count}</div></div>`;
   }).join('');
 }
 // How the player feels: four areas, 1-5 (5 = great), plus one note for the day
@@ -3839,12 +3861,12 @@ function pvFeelHTML() {
 }
 function pvReportForm(d, day) {
   const rep0 = selfReports.get(d);
-  const src = PV.draft || (rep0 ? JSON.parse(JSON.stringify(rep0.items)) : (day ? day.items.filter(it => itemCat(it, day) !== 'plyo_wu' || true).map(it => ({cat: itemCat(it, day), name: it.name, ball: it.ball, n: it.kind === 'game' ? (+it.pitches || 0) : it.kind === 'ball' ? effN(it, day) : (+it.n || 0), i: it.kind === 'game' ? null : clampInt(it.i ?? null, intRange(itemCat(it, day), subValue(it, itemCat(it, day)))), kind: it.kind})) : []));
+  const src = PV.draft || (rep0 ? JSON.parse(JSON.stringify(rep0.items)) : (day ? day.items.filter(it => itemCat(it, day) !== 'plyo_wu' || true).map(it => ({cat: itemCat(it, day), name: it.name, ball: it.ball, oz: it.oz, n: it.kind === 'game' ? (+it.pitches || 0) : it.kind === 'ball' ? effN(it, day) : (+it.n || 0), i: it.kind === 'game' ? null : clampInt(it.i ?? null, intRange(itemCat(it, day), subValue(it, itemCat(it, day)))), kind: it.kind})) : []));
   PV.draft = src;
   if (!PV.feel) { PV.feel = rep0 && rep0.feel ? {...rep0.feel} : {}; PV.feelNote = rep0 && rep0.feelNote ? rep0.feelNote : ''; }
   const rows = src.map((r, i) => {
     const c = r.cat; const ints = r.kind === 'game' ? [] : intRange(c, c === 'mp' ? (r.name === 'side' ? 'side' : 'tf') : r.name);
-    const sv = isPlyoCat(c) ? `${esc(r.name || '')}` : SUBTYPES[c] ? esc(BAND_SHORT[r.name] || BAND_LABEL[r.name] || '') : '';
+    const sv = isPlyoCat(c) ? `${esc(r.name || '')}` : c === 'wb_hi' ? `${esc(r.name || '')}${r.oz ? ` · ${+r.oz} oz` : ''}` : SUBTYPES[c] ? esc(BAND_SHORT[r.name] || BAND_LABEL[r.name] || '') : '';
     return `<div class="pv-rrow"><div class="pv-rlab"><i class="sw" style="background:${CTX_BY[c].color}"></i>${esc(CTX_BY[c].short)}${sv ? ` · ${sv}` : ''}</div>
       <div class="pv-step"><button type="button" class="pv-minus" data-r="${i}" aria-label="One less">−</button><input type="number" min="0" inputmode="numeric" class="pv-cnt" data-r="${i}" value="${r.n}" aria-label="${r.kind === 'game' ? 'Pitches' : 'Throws'}"><button type="button" class="pv-plus" data-r="${i}" aria-label="One more">+</button><span class="muted">${r.kind === 'game' ? 'pitches' : 'throws'}</span></div>
       ${ints.length ? `<div class="chiprow"><span class="clab">Intensity</span>${ints.map(v => `<button type="button" class="chip-opt pv-ichip ${+r.i === v ? 'on' : ''}" data-r="${i}" data-v="${v}" aria-pressed="${+r.i === v}">${v}</button>`).join('')}</div>${r.i !== null && r.i !== undefined && INT_DESC[r.i] ? `<div class="pv-idesc">${r.i}: ${esc(INT_DESC[r.i])}</div>` : ''}` : ''}</div>`;
@@ -3965,7 +3987,7 @@ function renderPlayerInner() {
     f.addEventListener('click', e => { const b = e.target.closest('.pv-fchip'); if (!b) return; const k = b.dataset.fk, v = +b.dataset.v; PV.feel = {...(PV.feel || {}), [k]: PV.feel && +PV.feel[k] === v ? null : v}; if (!PV.feel[k]) delete PV.feel[k]; renderPlayer(); });
     f.querySelector('#pv-feelnote').addEventListener('input', e => { PV.feelNote = e.target.value; });
     f.addEventListener('input', e => { const x = e.target.closest('.pv-cnt'); if (x) PV.draft[+x.dataset.r].n = Math.max(0, +x.value || 0); });
-    f.querySelector('#pv-addcat').addEventListener('change', e => { const it = makeItem(e.target.value); PV.draft.push({cat: e.target.value, name: it.name, ball: it.ball, n: it.kind === 'game' ? 0 : 0, i: it.i ?? null, kind: it.kind}); renderPlayer(); });
+    f.querySelector('#pv-addcat').addEventListener('change', e => { const it = makeItem(e.target.value); PV.draft.push({cat: e.target.value, name: it.name, ball: it.ball, oz: it.oz, n: it.kind === 'game' ? 0 : 0, i: it.i ?? null, kind: it.kind}); renderPlayer(); });
     f.querySelector('.pv-eff').addEventListener('toggle', e => { PV.effOpen = e.target.open; });
     f.querySelector('#pv-nothrow').onclick = async () => {
       const rec = {date: d, reporter: 'player', dayType: (B.draft[d] && B.draft[d].type) || plannedType(d) || '', items: [], noThrow: true, feel: (({sleepH, ...x}) => x)(PV.feel || {}), feelNote: (PV.feelNote || '').trim(), when: new Date().toLocaleString('en-US', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})};
@@ -4290,7 +4312,7 @@ const ES_PHRASES = [
   ['in range', 'en rango'], ['Planned', 'Planificado'], ['Actual', 'Real'], ['actual', 'real'], ['Projected', 'Proyectado'],
   ['Key', 'Leyenda'], ['Throws', 'Tiros'], ['Throw', 'Tiro'], ['Detail', 'Detalle'], ['Ups', 'Tandas'], ['Int', 'Int.'],
   // throw types, details and balls
-  ['Game warmup (between innings)', 'Calentamiento de juego (entre entradas)'], ['Game bullpen warmup', 'Calentamiento de bullpen de juego'], ['Moundwork warmup', 'Calentamiento de montículo'], ['Plyo high intensity', 'Plyo de alta intensidad'],
+  ['Game warmup (between innings)', 'Calentamiento de juego (entre entradas)'], ['Game bullpen warmup', 'Calentamiento de bullpen de juego'], ['Moundwork warmup', 'Calentamiento de montículo'], ['Plyo high intensity', 'Plyo de alta intensidad'], ['High intensity plyo', 'Plyo de alta intensidad'], ['High intensity weighted baseball', 'Pelota con peso de alta intensidad'], ['HI plyo', 'Plyo AI'], ['HI weighted ball', 'Pelota con peso AI'], ['High intensity', 'Alta intensidad'], ['Turn & Burn', 'Turn & Burn'], ['Run & Gun', 'Run & Gun'], ['Weighted baseball', 'Pelota con peso'],
   ['Plyo warmup', 'Calentamiento plyo'], ['Plyo high', 'Plyo alta'], ['Mound warmup', 'Calent. de montículo'], ['Bullpen warmup', 'Calent. de bullpen'], ['Game warmup', 'Calent. de juego'], ['Game bullpen', 'Bullpen de juego'], ['Game pitches', 'Lanzamientos de juego'],
   ['Catch play', 'Catch'], ['Moundwork', 'Trabajo de montículo'], ['Mound', 'Montículo'],
   ['Warmup, 0–60 ft', 'Calentamiento, 0–60 pies'], ['Warmup, 0-60 ft', 'Calentamiento, 0-60 pies'], ['Loosening, 60–90 ft', 'Soltura, 60–90 pies'], ['Loosening, 60-90 ft', 'Soltura, 60-90 pies'],
@@ -4324,6 +4346,7 @@ const ES_PHRASES = [
   ...Object.entries(ES_MONTH), ...Object.entries(ES_DOW),
 ];
 const ES_RULES = [
+  [/\bHigh int · ([\d.]+) oz\b/g, (m, n) => `Alta int. · ${n} oz`], [/^HI ([\d.]+)oz$/, (m, n) => `AI ${n}oz`], [/^HI$/, 'AI'],
   [/\b(Heavy|Light) ball ([\d.]+) oz\b/g, (m, h, n) => `Pelota ${h === 'Heavy' ? 'pesada' : 'ligera'} ${n} oz`],
   [/^([\d.]+ OZ(?: \+ [\d.]+ OZ)*) BALL$/, (m, o) => `PELOTA ${o}`], [/^BALLS ([\d.]+ OZ(?: \+ [\d.]+ OZ)+)$/, (m, o) => `PELOTAS ${o}`],
   [/\b(HEAVY|LIGHT) BALL ([\d.]+) OZ\b/g, (m, h, n) => `PELOTA ${h === 'HEAVY' ? 'PESADA' : 'LIGERA'} ${n} OZ`],
