@@ -429,7 +429,14 @@ select.f-type.none { color: var(--muted); border-style: dashed; }
 .tip tr.gprow td { color: #fff; font-weight: 800; }
 .pv-row.gprow .pv-what, .pv-row.gprow .pv-r b { font-weight: 800; color: var(--ink); } .pv-row.gprow .pv-what { font-size: 1.08em; letter-spacing: .02em; }
 .pv-row.gprow { background: color-mix(in srgb, var(--ink) 7%, transparent); border-radius: 6px; padding-top: 6px; padding-right: 8px; }
-.cell .cbody { margin-top: auto; }
+.cell .cbody { margin-top: 0; }
+.cell .s-tn { margin-top: auto; display: flex; flex-direction: column; justify-content: flex-end; } .cell .s-bot { display: flex; flex-direction: column; gap: 3px; }
+.cell .s-ml, .cell .s-nt { display: flex; flex-direction: column; gap: 3px; } .cell .s-ml:empty, .cell .s-nt:empty, .cell .s-tn:empty { min-height: 0; }
+.cell .cal-type { align-self: stretch; width: 100%; font-size: 12px; padding: 2px 16px 2px 7px; }
+.cell .opp .otime { font-weight: 400; color: var(--muted); }
+/* a heavy navy line where one month ends and the next begins (as on the PDF calendar) */
+.cell .mbar { position: absolute; background: var(--mline, #0C2340); pointer-events: none; z-index: 1; } .cell .mbar.mtop { left: 0; right: 0; top: 0; height: 3px; } .cell .mbar.mleft { top: 0; bottom: 0; left: 0; width: 3px; }
+[data-theme="dark"] .cell { --mline: #8db8e3; } @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cell { --mline: #8db8e3; } }
 .cell .wl { margin-top: auto; display: flex; justify-content: space-between; gap: 4px; font-size: 11.5px; }
 .cell .wl b { font-weight: 600; }
 .wkcol { padding: 6px 8px; background: var(--sunk); font-size: 12px; font-variant-numeric: tabular-nums; display: flex; flex-direction: column; gap: 2px; }
@@ -475,7 +482,7 @@ select.f-type.none { color: var(--muted); border-style: dashed; }
 .cell .tnote { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .dayone .tnote, .daynote .tnote { font-size: 13px; }
 .pv-tnote { color: var(--tnote-ink); font-weight: 700; margin: 0 0 8px; font-size: 15px; }
-.pm-tnote { position: absolute; top: 3px; left: 3px; width: 6px; height: 6px; border-radius: 3px; background: #0c2340; box-shadow: 0 0 0 1px #fff; }
+.pm-tnote { order: 9; margin-top: auto; width: 6px; height: 6px; border-radius: 3px; background: #0c2340; box-shadow: 0 0 0 1px #fff; flex: none; }
 .tip-tnote { font-weight: 700; margin: 0 0 4px; max-width: 340px; white-space: normal; }
 @media (max-width: 640px) { .cell .tnote { display: none; } .cell.hastn { box-shadow: inset 0 4px 0 #0c2340; } }
 .modal-back { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -509,8 +516,9 @@ select.f-oz.wbsel { background-color: #c2185b; color: #fff; font-weight: 800; bo
 .pm-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; } .pm-hd { text-align: center; font-size: 11px; color: var(--muted); font-weight: 600; }
 .pm-cell { all: unset; cursor: pointer; box-sizing: border-box; min-height: 62px; border: 1px solid var(--line); border-radius: 6px; padding: 2px; display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 10px; position: relative; }
 .pm-cell.out { opacity: .4; } .pm-cell.today { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-.pm-dn { font-weight: 700; font-size: 12px; } .pm-t { font-size: 8.5px; font-weight: 800; padding: 1px 3px; border-radius: 3px; background: var(--sunk); max-width: 100%; overflow: hidden; }
-.pm-wl { font-weight: 600; } .pm-act { color: var(--accent); font-weight: 600; } .pm-note { position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; border-radius: 3px; background: var(--note-bg); }
+.pm-dn { font-weight: 700; font-size: 12px; } .pm-t { font-size: 8.5px; font-weight: 800; padding: 1px 3px; border-radius: 3px; background: var(--sunk); max-width: 100%; overflow: hidden; align-self: stretch; text-align: center; white-space: nowrap; }
+.pm-top { display: flex; justify-content: space-between; align-items: baseline; align-self: stretch; gap: 2px; padding: 0 1px; } .pm-op { font-size: 8px; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; } .pm-op.live { color: var(--c-gp); }
+.pm-wl { font-weight: 600; } .pm-act { color: var(--accent); font-weight: 600; } .pm-note { width: 70%; height: 4px; border-radius: 2px; background: var(--note-bg); flex: none; }
 .sr-sum { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0 0 8px; } .sr-sum .k { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; } .sr-sum b { font-size: 20px; }
 td.sr-ok { color: var(--good); font-weight: 600; } td.sr-mid { color: var(--warn); font-weight: 600; } td.sr-bad { color: var(--bad); font-weight: 600; }
 .pv-what { font-weight: 600; } .pv-n { margin-top: 1px; } .pv-i { font-size: 13px; margin-top: 1px; } .pv-int { font-weight: 600; }
@@ -2426,6 +2434,15 @@ function renderWkResetBtn() {
   b.textContent = here ? `Remove "${here.label}" count` : 'Start new week count';
   b.title = here ? `Remove the ${here.label} count that starts the week of ${nice(w)}. The original count is unaffected.` : `Start counting weeks again from the week of ${nice(w)} (for rehab or a reset). The original count is kept.`;
 }
+/* Builder calendar: line the parts of each day up across its week (mound work, note, team note, plan section),
+   so a Recovery day's note sits level with a Side day's note even though the Side day has pitches above it */
+function alignCalRows() {
+  const cells = [...document.querySelectorAll('#b-cal .cal > .cell')];
+  for (const c of cells) for (const s of c.querySelectorAll('.s-ml, .s-nt, .s-tn, .s-bot')) s.style.minHeight = '';
+  for (let r = 0; r < cells.length; r += 7) { const row = cells.slice(r, r + 7);
+    for (const k of ['.s-ml', '.s-nt', '.s-tn', '.s-bot']) { const els = row.map(c => c.querySelector(k)).filter(Boolean); const h = Math.max(0, ...els.map(e => e.getBoundingClientRect().height)); if (h) els.forEach(e => e.style.minHeight = h + 'px'); } }
+}
+{ let t = null; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (document.getElementById('b-cal')?.offsetParent) alignCalRows(); }, 120); }); }
 function weekColHTML(w) {
   const c = cmpVersion(); const cur = weekVals(w), prv = weekVals(addDays(w, -7));
   const wp = cur.p, wa = cur.a, wan = cur.an, wc = c ? dateRange(w, addDays(w, 6)).reduce((s, d) => s + dayPlanWL(c.days[d]), 0) : 0;
@@ -2528,23 +2545,24 @@ function renderCalendar() {
       const act = hasActual(d) ? actualWL(d) : null; if (act !== null) { wa += act; wan++; }
       const lab = dayLabel(d); const diff = act !== null ? act - p : null;
       h += `<div class="cell ${d.slice(0, 7) !== B.month ? 'out' : ''} ${d === B.sel ? 'sel' : ''} ${selSet.has(d) ? 'insel' : ''} ${clipSet.has(d) ? 'clip' : ''} ${day && day.note ? 'hasnote' : ''} ${teamNote(d) ? 'hastn' : ''} ${kdClass(d)}" data-cal="${d}" draggable="true" tabindex="0" role="button" aria-label="Edit ${nice(d)}${KEY_DATES.get(d) ? ' · ' + esc(KEY_DATES.get(d).label) : ''}">
-        <div class="top"><span class="dn ${d === TODAY ? 'today' : ''}"${kdTitle(d)}>${+d.slice(8)}</span>${lab ? `<span class="opp ${isLive(d) ? 'live' : ''}">${esc(lab)}</span>` : ''}</div>
+        ${addDays(d, -7).slice(0, 7) !== d.slice(0, 7) && w !== ws[0] ? '<i class="mbar mtop" aria-hidden="true"></i>' : ''}${i > 0 && addDays(d, -1).slice(0, 7) !== d.slice(0, 7) ? '<i class="mbar mleft" aria-hidden="true"></i>' : ''}
+        <div class="top"><span class="dn ${d === TODAY ? 'today' : ''}"${kdTitle(d)}>${+d.slice(8)}</span>${lab ? `<span class="opp ${isLive(d) ? 'live' : ''}" title="${esc(lab)}${dayTime(d) ? ' ' + esc(dayTime(d)) : ''}">${esc(lab)}${dayTime(d) && !/^off$/i.test(lab) ? ` <span class="otime">${esc(dayTime(d))}</span>` : ''}</span>` : ''}</div>
         <button type="button" class="dt cal-type ${day && day.type ? typeClass(day.type) : 'none'}" data-ct="${d}" aria-haspopup="menu" aria-label="Day type for ${nice(d)}: ${esc(day && day.type ? day.type : 'none')}" title="Pick the day type (Backspace clears it)">${esc(day && day.type ? day.type : '+ type')}</button>
-        ${moundLine(day) ? `<div class="mline"${day && day.items.length ? ` data-tip="${esc(dayPlanTip(d, day))}"` : ''}>${mlSegs(day).map(g => g.g ? `<b class="gpl">${esc(g.t)}</b>` : esc(g.t)).join('<br>')}</div>` : ''}
-        ${teamNote(d) ? `<div class="tnote" title="Team note (schedule sheet): ${esc(teamNote(d))}">📌 ${esc(teamNote(d))}</div>` : ''}
-        ${day && day.note ? `<div class="cnote" title="${esc(day.note)}">📝 ${esc(day.note)}</div>` : ''}
-        ${(() => { const rp = selfReports.get(d); const lo = rp ? feelLow(rp.feel) : []; return lo.length ? `<div class="feelflag" title="Player reported${rp.feelNote ? `: ${esc(rp.feelNote)}` : ''}">⚠ ${esc(lo.join(' · '))}</div>` : ''; })()}
-        <div class="cbody"${day && day.items.length ? ` data-tip="${esc(dayPlanTip(d, day))}"` : ''}>
+        <div class="s-ml">${moundLine(day) ? `<div class="mline"${day && day.items.length ? ` data-tip="${esc(dayPlanTip(d, day))}"` : ''}>${mlSegs(day).map(g => g.g ? `<b class="gpl">${esc(g.t)}</b>` : esc(g.t)).join('<br>')}</div>` : ''}</div>
+        <div class="s-nt">${day && day.note ? `<div class="cnote" title="${esc(day.note)}">📝 ${esc(day.note)}</div>` : ''}${(() => { const rp = selfReports.get(d); const lo = rp ? feelLow(rp.feel) : []; return lo.length ? `<div class="feelflag" title="Player reported${rp.feelNote ? `: ${esc(rp.feelNote)}` : ''}">⚠ ${esc(lo.join(' · '))}</div>` : ''; })()}</div>
+        <div class="s-tn">${teamNote(d) ? `<div class="tnote" title="Team note (schedule sheet): ${esc(teamNote(d))}">📌 ${esc(teamNote(d))}</div>` : ''}</div>
+        <div class="s-bot"><div class="cbody"${day && day.items.length ? ` data-tip="${esc(dayPlanTip(d, day))}"` : ''}>
           ${p || act !== null ? `<div class="pa">${p ? (() => { const sp = splitPlanned(day); return `<span title="${sp.oN} throws${sp.zN + sp.wuN ? ` plus ${sp.zN + sp.wuN} plyo warmup` : ''} · ${fmt(p)} workload units"><em class="plab">Plan </em><b class="pthr">${sp.oN}</b><i class="psl">/</i><b>${fmt(p)}</b></span>`; })() : '<span></span>'}${act !== null ? `<span>Act <b class="${diff > 0 ? 'diffpos' : 'diffneg'}">${fmt(act)}</b></span>` : ''}</div>` : ''}
           ${(() => { const pr = (B.rbasis === 'actual' && hasActual(d)) ? PM.get(d) : RM.get(d); const ae = hasActual(d) ? AM.get(d) : null; const pv = pr && (p || day) ? pr.ac : null; /* Off days show it too */ const av = ae && d >= acFrom() ? ae.ac9 : null; if (pv === null && av === null) return ''; return `<div class="acr">${pv !== null ? `<span>ACWR <b class="${acCls(pv, pr.ready)}">${fmt(pv, 2)}</b></span>` : '<span></span>'}${av !== null ? `<span>Act <b class="${acCls(av, acReady(d))}">${fmt(av, 2)}</b></span>` : ''}</div>`; })()}
         </div>
         ${calMT(d, day)}
         ${(() => { const r = RM.get(d); if (!r || !r.ready || (B.rbasis === 'actual' && hasActual(d))) return ''; const st = p > r.hi ? 'over' : (!r.loFree && p < r.lo) ? 'under' : 'ok'; return `<div class="rng ${d > pEnd ? 'next' : st}"${ctip(targetsTip(d, r))}>${d > pEnd ? 'Next day · ' : ''}Available WL <b>${r.loFree || r.hi < 0 ? '≤ ' : ''}${rangeText2(r, true).replace(/^≤ /, '')}</b>${st === 'over' && d <= pEnd ? ' ▲' : st === 'under' && d <= pEnd ? ' ▼' : ''}</div>`; })()}
-      </div>`;
+      </div></div>`;
     }
     h += weekColHTML(w);
   }
   document.getElementById('b-cal').innerHTML = `<div class="calwrap"><div class="cal">${h}</div></div>`;
+  alignCalRows();
   bindTips(document.getElementById('b-cal'));
   renderSelInfo();
   // month totals
@@ -3586,66 +3604,76 @@ function pdfChartPage(from, to) {
 }
 // Compact calendar: every week of the range on one landscape page (more pages only for very long ranges).
 // Each day: date and game, day type, mound pitches, team note from the schedule sheet.
+/* Calendar: portrait, every day in the same order. Top line: date (left) and opponent + game time (right); the day type as a
+   full-width bar; the mound work (bullpen, Live BP or game pitches); the gold pitcher note; the team note at the bottom.
+   Each slot has a fixed height, so every week is the same height and the notes start at the same line across a week;
+   a week only grows when a note runs past one line. Heavy navy lines mark where one month ends and the next begins. */
 function pdfCalendarPages(from, to, opt) {
   const weeks = []; for (let w = weekStart(from); w <= to; w = addDays(w, 7)) weeks.push(w);
-  const top = 70, bottom = LAND[1] - 56, hh = 13, minRow = 47, avail = bottom - top - hh;
-  const pages = []; const sub = `${longDate(from)} - ${longDate(to)}`;
-  const cwC = (LAND[0] - 2 * PM - 34) / 7, mpg = new PdfPage(...LAND);
-  /* how tall a day needs to be, so a long pitcher note is shown in full and its week row grows to fit */
-  const needDay = d => { if (d < from || d > to) return 0; const day = B.draft[d]; let n = 11;
-    const ml = moundLine(day).split('\n').join(' · '), chipW = day && day.type ? tw(day.type, 6.3, true) + 6 : 0;
-    if (ml && chipW && pdfMLW(mlSegs(day), 5.9) <= cwC - chipW - 10) n += 11.5; else { if (chipW) n += 11.5; if (ml) n += 8; }
-    if (SHOW_MT && day && dayModeKeys(d, day).some(k => targetFor(k, d, day.type))) n += 8;
-    const tn = opt.notes ? teamNote(d) : '', pn = opt.notes && day ? (day.note || '') : '';
-    if (tn && pn) n += 8; if (pn) n += pdfRaw(() => mpg.noteH(pn, 5.9, cwC - 6)) + 1; else if (tn) n += 7;
-    return n + 3; };
-  const need = weeks.map(w => Math.max(...[0, 1, 2, 3, 4, 5, 6].map(i => needDay(addDays(w, i)))));
-  const parts = []; for (let i = 0; i < weeks.length;) { let n = Math.min(weeks.length - i, Math.max(1, Math.floor(avail / minRow)));
-    const fits = n => { const base = Math.min(64, avail / n); return need.slice(i, i + n).reduce((a, x) => a + Math.max(base, x), 0) <= avail + 0.01; };
-    while (n > 1 && !fits(n)) n--; parts.push([i, n]); i += n; }
+  const P = PORT, top = 66, hh = 11, bottom = P[1] - 66, avail = bottom - top - hh;
+  const x0 = PM, W = P[0] - 2 * PM, wkW = 22, cw = (W - wkW) / 7, pad = 2.5, iw = cw - 2 * pad;
+  const mpg = new PdfPage(...P), sub = `${longDate(from)} - ${longDate(to)}`;
+  const inR = d => d >= from && d <= to;
+  const mtTxt = (d, day) => !SHOW_MT || !day ? '' : dayModeKeys(d, day).map(k => { const t = targetFor(k, d, day.type); return t ? `${MT_CAL[k]} ${t.mph}` : ''; }).filter(Boolean).join(' · ');
+  const anyMt = dateRange(from, to).some(d => mtTxt(d, B.draft[d]));
+  const ML = 6.6, H_TOP = 9.5, H_TYPE = 11, H_ML = 2 * ML + 0.6, H_MT = anyMt ? ML : 0, H_TN = opt.notes ? 7.6 : 0;
+  const NOTE1 = opt.notes ? pdfRaw(() => mpg.noteH('x', 5.8, iw)) + 1.5 : 0;
+  const noteH = d => { const day = B.draft[d]; return opt.notes && inR(d) && day && day.note ? pdfRaw(() => mpg.noteH(day.note, 5.8, iw)) + 1.5 : 0; };
+  const slotNote = w => Math.max(NOTE1, ...[0, 1, 2, 3, 4, 5, 6].map(i => noteH(addDays(w, i))));
+  const rowH = weeks.map(w => H_TOP + H_TYPE + H_ML + H_MT + slotNote(w) + H_TN + 1);
+  const parts = []; for (let i = 0; i < weeks.length;) { let n = 0, h = 0; while (i + n < weeks.length && (n === 0 || h + rowH[i + n] <= avail)) { h += rowH[i + n]; n++; } parts.push([i, n]); i += n; }
+  const pages = [];
   for (const [s, cnt] of parts) {
-    const part = weeks.slice(s, s + cnt); const pg = new PdfPage(...LAND); pages.push(pg);
+    const part = weeks.slice(s, s + cnt), pg = new PdfPage(...P); pages.push(pg);
     pdfHeader(pg, 'Calendar', sub);
-    const x0 = PM, W = pg.w - 2 * PM, wkW = 34, cw = (W - wkW) / 7, base = Math.min(64, avail / part.length);
-    const RHS = part.map((w, r) => Math.max(base, need[s + r])), RYS = []; RHS.reduce((y, h, r) => (RYS[r] = y, y + h), top + hh);
-    pg.rect(x0, top, W, hh, SOFT); pg.text(x0 + 4, top + 9, 'WK', {size: 6.5, bold: true, color: GREY, cs: 0.4});
-    DOW.forEach((n, i) => pg.text(x0 + wkW + i * cw + 4, top + 9, n.toUpperCase(), {size: 6.5, bold: true, color: GREY, cs: 0.5}));
+    const RHS = part.map((w, r) => rowH[s + r]), RYS = []; RHS.reduce((y, h, r) => (RYS[r] = y, y + h), top + hh);
+    pg.rect(x0, top, W, hh, SOFT); pg.text(x0 + 3, top + 7.8, 'WK', {size: 6, bold: true, color: GREY, cs: 0.3});
+    DOW.forEach((n, i) => pg.text(x0 + wkW + i * cw + 3, top + 7.8, n.toUpperCase(), {size: 6, bold: true, color: GREY, cs: 0.5}));
     part.forEach((w, r) => {
-      const y = RYS[r], rh = RHS[r];
+      const y = RYS[r], rh = RHS[r], nSlot = slotNote(w);
       const L = weekLabel(w); pg.rect(x0, y, wkW, rh, [234, 238, 234]);
-      if (L.reset) { pg.text(x0 + wkW / 2, y + 10, String(L.reset.n), {size: 9, bold: true, align: 'center'}); pg.text(x0 + wkW / 2, y + 17.5, L.reset.label, {size: 5, color: GREY, align: 'center', w: wkW - 4}); }
-      else if (L.base) pg.text(x0 + wkW / 2, y + 10, String(L.base), {size: 9, bold: true, align: 'center'});
+      if (L.reset) { pg.text(x0 + wkW / 2, y + 10, String(L.reset.n), {size: 8.5, bold: true, align: 'center'}); pg.text(x0 + wkW / 2, y + 16.5, L.reset.label, {size: 4.6, color: GREY, align: 'center', w: wkW - 2}); }
+      else if (L.base) pg.text(x0 + wkW / 2, y + 10, String(L.base), {size: 8.5, bold: true, align: 'center'});
       for (let i = 0; i < 7; i++) {
-        const d = addDays(w, i), x = x0 + wkW + i * cw, day = B.draft[d], outside = d < from || d > to;
+        const d = addDays(w, i), x = x0 + wkW + i * cw, xi = x + pad, day = B.draft[d], outside = !inR(d);
         if (outside) pg.rect(x, y, cw, rh, [248, 249, 247]);
-        const first = +d.slice(8) === 1 || (r === 0 && i === 0 && s === 0);
-        if (+d.slice(8) === 1) { const lbl = `${MONTH_NAMES[+d.slice(5, 7) - 1].toUpperCase()} 1`; const lw = tw(lbl, 7, true) + 6; pg.rect(x + 2, y + 1.6, lw, 9.4, NAVY); pg.text(x + 5, y + 8.6, lbl, {size: 7, bold: true, color: [255, 255, 255]}); }
-        else pg.text(x + 3.5, y + 8.5, first ? `${MON[+d.slice(5, 7) - 1]} ${+d.slice(8)}` : String(+d.slice(8)), {size: 7.5, bold: true, color: outside ? GREY : INK});
-        const lab = dayLabel(d); if (lab) pdfRaw(() => pg.text(x + cw - 3, y + 8.3, lab, {size: 6.3, bold: true, color: isLive(d) ? [198, 47, 47] : GREY, align: 'right', w: cw - 30}));
-        let yy = y + 11;
-        const ml = outside ? '' : moundLine(day).split('\n').join(' · '); let chipW = 0;
-        if (day && day.type && !outside) { const [bg, fg] = TYPE_COLORS[day.type] || ['#eaeeea', '#17201d']; chipW = pg.chip(x + 3, yy, day.type, hexRgb(bg), hexRgb(fg), 6.3, cw - 6); }
-        const sg = outside ? [] : mlSegs(day);
-        if (ml && chipW && pdfMLW(sg, 5.9) <= cw - chipW - 10) { pdfML(pg, x + chipW + 6, yy + 7.2, sg, 5.9); yy += 11.5; }
-        else { if (chipW) yy += 11.5; if (ml && yy + 7 <= y + rh) { if (pdfMLW(sg, 5.9) <= cw - 7) pdfML(pg, x + 3.5, yy + 6.3, sg, 5.9); else pg.text(x + 3.5, yy + 6, ml, {size: 5.9, bold: true, color: GREY, w: cw - 7}); yy += 8; } }
-        { const mt = !SHOW_MT || outside || !day ? '' : dayModeKeys(d, day).map(k => { const t = targetFor(k, d, day.type); return t ? `${MT_CAL[k]} ${t.mph}` : ''; }).filter(Boolean).join(' · ');
-          if (mt && yy + 7 <= y + rh) { pg.text(x + 3.5, yy + 6, `Mode ${mt}`, {size: 5.9, bold: true, color: [176, 112, 16], w: cw - 7}); yy += 8; } }
-        const tn = opt.notes ? teamNote(d) : '', pn = opt.notes && day && !outside ? (day.note || '') : '';
-        if (tn) { const iw = pg.pin(x + 3, yy, 0.95) + 1; pdfRaw(() => pg.text(x + 3 + iw, yy + 5.8, tn, {size: 5.9, bold: true, color: NAVY, w: cw - 7 - iw})); yy += 8; }
-        if (pn) pdfRaw(() => pg.noteBubW(x + 3, yy - 0.4, pn, 5.9, cw - 6));
-        const k = KEY_DATES.get(d); if (k) pg.rect(x + 1, y + 1, cw - 2, rh - 2, null, [242, 194, 0], 1.6, k.style === 'dashed' ? [3, 2] : null);
+        // 1. date (left) · opponent and game time (right)
+        const first = r === 0 && i === 0 && s === 0; let dw;
+        if (+d.slice(8) === 1) { const mo = MON[+d.slice(5, 7) - 1], lbl = PDF_ES ? `1 ${ES_MON[mo].toUpperCase()}` : `${mo.toUpperCase()} 1`; dw = pdfRaw(() => tw(lbl, 6.8, true)) + 5; pg.rect(xi - 0.5, y + 1.6, dw, 8, NAVY); pdfRaw(() => pg.text(xi + 2, y + 7.8, lbl, {size: 6.8, bold: true, color: [255, 255, 255]})); }
+        else dw = pg.text(xi, y + 8, first ? `${MON[+d.slice(5, 7) - 1]} ${+d.slice(8)}` : String(+d.slice(8)), {size: 7.5, bold: true, color: outside ? GREY : INK});
+        const lab = dayLabel(d);
+        if (lab) { const tm = /^off$/i.test(lab) ? '' : dayTime(d), room = iw - dw - 4, ow = tw(lab, 5.8, true), tmw = tm ? tw(tm, 5.4) + 2.5 : 0;
+          pdfRaw(() => { if (tm && ow + tmw <= room) { pg.text(x + cw - pad, y + 7.8, tm, {size: 5.4, color: GREY, align: 'right'}); pg.text(x + cw - pad - tmw, y + 7.8, lab, {size: 5.8, bold: true, color: isLive(d) ? [198, 47, 47] : INK, align: 'right', w: room - tmw}); }
+            else pg.text(x + cw - pad, y + 7.8, lab, {size: 5.8, bold: true, color: /^off$/i.test(lab) ? GREY : isLive(d) ? [198, 47, 47] : INK, align: 'right', w: room}); }); }
+        let yy = y + H_TOP;
+        // 2. the day type: a bar across the whole day
+        if (day && day.type && !outside) { const [bg, fg] = TYPE_COLORS[day.type] || ['#eaeeea', '#17201d']; const bgc = hexRgb(bg), off = bg.toLowerCase() === '#ffffff';
+          pg.rect(xi - 0.5, yy, iw + 1, 9.2, bgc, off ? [154, 163, 159] : null, off ? 0.6 : 0); pg.text(xi + 2, yy + 6.7, day.type, {size: 6.4, bold: true, color: hexRgb(fg), w: iw - 3}); }
+        yy += H_TYPE;
+        // 3. mound work: one line when it fits, otherwise bullpen and game on their own lines (game part in bold)
+        if (!outside && day) { const sg = mlSegs(day);
+          if (sg.length) { if (pdfMLW(sg, 5.6) <= iw) pdfML(pg, xi, yy + 5.2, sg, 5.6); else sg.forEach((g, j) => pdfML(pg, xi, yy + 5.2 + j * ML, [g], 5.6)); } }
+        yy += H_ML;
+        if (H_MT) { const mt = outside ? '' : mtTxt(d, day); if (mt) pg.text(xi, yy + 5, `Mode ${mt}`, {size: 5.4, bold: true, color: [176, 112, 16], w: iw}); yy += H_MT; }
+        // 4. the pitcher note: starts on the same line on every day of the week
+        if (opt.notes && !outside && day && day.note) pdfRaw(() => pg.noteBubW(xi, yy + 0.4, day.note, 5.8, iw));
+        yy += nSlot;
+        // 5. the team note, always at the bottom
+        const tn = opt.notes ? teamNote(d) : '';
+        if (tn) { const ty = y + rh - H_TN - 1; const pw = pg.pin(xi, ty + 0.6, 0.9) + 1; pdfRaw(() => pg.text(xi + pw, ty + 6.2, tn, {size: 5.7, bold: true, color: NAVY, w: iw - pw})); }
+        const k = KEY_DATES.get(d); if (k) pg.rect(x + 1, y + 1, cw - 2, rh - 2, null, [242, 194, 0], 1.5, k.style === 'dashed' ? [3, 2] : null);
       }
     });
     const gh = hh + RHS.reduce((a, b) => a + b, 0);
+    for (let r = 0; r <= part.length; r++) { const ly = r < part.length ? RYS[r] : top + gh; pg.line(x0, ly, x0 + W, ly, LINE, 0.5); }
+    pg.line(x0, top, x0 + W, top, LINE, 0.5);
+    for (let i = 0; i <= 8; i++) { const x = i === 0 ? x0 : x0 + wkW + (i - 1) * cw; pg.line(x, top, x, top + gh, LINE, 0.5); }
     // a heavy navy line traces where one month ends and the next begins
     part.forEach((w, r) => { for (let i = 0; i < 7; i++) { const d = addDays(w, i), x = x0 + wkW + i * cw, y = RYS[r], rh = RHS[r];
       if (r > 0 && addDays(d, -7).slice(0, 7) !== d.slice(0, 7)) pg.line(x, y, x + cw, y, NAVY, 2);
       if (i > 0 && addDays(d, -1).slice(0, 7) !== d.slice(0, 7)) pg.line(x, y, x, y + rh, NAVY, 2); } });
-    for (let r = 0; r <= part.length; r++) { const ly = r < part.length ? RYS[r] : top + gh; pg.line(x0, ly, x0 + W, ly, LINE, 0.5); }
-    pg.line(x0, top, x0 + W, top, LINE, 0.5);
-    for (let i = 0; i <= 8; i++) { const x = i === 0 ? x0 : x0 + wkW + (i - 1) * cw; pg.line(x, top, x, top + gh, LINE, 0.5); }
     // key
-    let lx = x0, ly = top + gh + 7; const keyItem = (draw, label, dw = 10) => { if (lx > x0 && lx + dw + 4 + tw(label, 6.5) > x0 + W) { lx = x0; ly += 12; } draw(lx, ly); lx += dw + 4 + pg.text(lx + dw + 4, ly + 5.5, label, {size: 6.5, color: GREY}) + 14; };
+    let lx = x0, ly = top + gh + 7; const keyItem = (draw, label, dw = 10) => { if (lx > x0 && lx + dw + 4 + tw(label, 6.3) > x0 + W) { lx = x0; ly += 11; } draw(lx, ly); lx += dw + 4 + pg.text(lx + dw + 4, ly + 5.5, label, {size: 6.3, color: GREY}) + 12; };
     { const kl = kdLegend(); if (kl.solid) keyItem((x, y) => pg.rect(x, y, 10, 7, null, [242, 194, 0], 1.4), kl.solid); if (kl.dashed) keyItem((x, y) => pg.rect(x, y, 10, 7, null, [242, 194, 0], 1.4, [2, 1.5]), kl.dashed); }
     if (opt.notes) { keyItem((x, y) => pg.pin(x, y), 'Team note (schedule sheet)', 7); keyItem((x, y) => pg.noteBub(x, y - 0.2, 'Note', 6, 40), 'Pitcher note', 26); }
     keyItem((x, y) => pg.text(x, y + 5.5, 'T&F 1/15', {size: 6, bold: true, color: GREY}), '= mound work: 1 up, 15 pitches', tw('T&F 1/15', 6, true));
@@ -3901,13 +3929,15 @@ function pvReportForm(d, day) {
     <div class="pv-add"><select id="pv-addcat" aria-label="Add something not in the plan"><option value="" selected disabled hidden>+ Add something not in the plan…</option>${CTX.map(x => `<option value="${x.id}">${x.label}</option>`).join('')}</select></div>
     <div class="pv-btns"><button type="button" class="primary" id="pv-send">Send report</button><button type="button" id="pv-cancel">Cancel</button></div></div>`;
 }
+/* the opponent, shortened to fit a phone calendar: "@TOR" away, "TOR" home */
+const pmOpp = d => { const lab = dayLabel(d); if (!lab || /^off$/i.test(lab)) return ''; const f = lab.split('/')[0].trim(); const m = /^(at|vs)\s+(.+)$/i.exec(f); const t = m ? (m[1].toLowerCase() === 'at' ? '@' : '') + m[2].replace(/\s*\(DH\)/, '') : f; return `<span class="pm-op${isLive(d) ? ' live' : ''}" title="${esc(lab)}${dayTime(d) ? ' ' + esc(dayTime(d)) : ''}">${esc(t)}</span>`; };
 function pvMonthHTML() {
   const m = PV.month || (PV.month = (PV.date || pvToday()).slice(0, 7));
   const first = m + '-01'; const ws = weekStart(first); const lastD = addDays(shiftMonth(m, 1) + '-01', -1);
   let h = DOW.map((x, i) => `<div class="pm-hd">${LANG === 'es' ? ES_DOW1[i] : x.slice(0, 1)}</div>`).join('');
   for (let d = ws; d <= lastD || dow(d) !== 0; d = addDays(d, 1)) {
     const day = B.draft[d]; const act = hasActual(d) ? actualWL(d) : null; const rp = selfReports.has(d);
-    h += `<button type="button"${kdTitle(d)} class="pm-cell ${kdClass(d)} ${d.slice(0, 7) !== m ? 'out' : ''} ${d === pvToday() ? 'today' : ''}" data-pvd="${d}"><span class="pm-dn">${+d.slice(8)}</span>${day ? `<span class="pm-t ${typeClass(day.type)}">${esc(TYPE_ABBR[day.type] || day.type)}</span>` : ''}${wbShort(day) ? `<span class="wbdot" title="Weighted ball">⚖ ${wbShort(day)}</span>` : ''}${day && day.note ? '<span class="pm-note"></span>' : ''}${teamNote(d) ? '<span class="pm-tnote"></span>' : ''}<span class="pm-wl">${dayPlanWL(day) ? kfmt(dayPlanWL(day)) : ''}</span>${act !== null ? `<span class="pm-act">${rp && !DEVICE_DATES.has(d) ? '✓ ' : ''}${kfmt(act)}</span>` : ''}</button>`;
+    h += `<button type="button"${kdTitle(d)} class="pm-cell ${kdClass(d)} ${d.slice(0, 7) !== m ? 'out' : ''} ${d === pvToday() ? 'today' : ''}" data-pvd="${d}"><span class="pm-top"><span class="pm-dn">${+d.slice(8)}</span>${pmOpp(d)}</span>${day ? `<span class="pm-t ${typeClass(day.type)}">${esc(TYPE_ABBR[day.type] || day.type)}</span>` : ''}${wbShort(day) ? `<span class="wbdot" title="Weighted ball">⚖ ${wbShort(day)}</span>` : ''}${day && day.note ? '<span class="pm-note" title="Note from your coach"></span>' : ''}${teamNote(d) ? `<span class="pm-tnote" title="${esc(teamNote(d))}"></span>` : ''}<span class="pm-wl">${dayPlanWL(day) ? kfmt(dayPlanWL(day)) : ''}</span>${act !== null ? `<span class="pm-act">${rp && !DEVICE_DATES.has(d) ? '✓ ' : ''}${kfmt(act)}</span>` : ''}</button>`;
     if (dow(d) === 6 && d >= lastD) break;
   }
   return `<div class="pv-card"><div class="pv-mnav"><button type="button" id="pm-prev" aria-label="Previous month">‹</button><b>${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][+m.slice(5) - 1]} ${m.slice(0, 4)}</b><button type="button" id="pm-next" aria-label="Next month">›</button></div><div class="pm-grid">${h}</div><p class="muted" style="font-size:12px;margin:8px 0 0">Top number: planned units. Bottom: actual (✓ = your report). Tap a day to open it.</p></div>`;
