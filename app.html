@@ -430,7 +430,7 @@ select.f-type.none { color: var(--muted); border-style: dashed; }
 .pv-row.gprow .pv-what, .pv-row.gprow .pv-r b { font-weight: 800; color: var(--ink); } .pv-row.gprow .pv-what { font-size: 1.08em; letter-spacing: .02em; }
 .pv-row.gprow { background: color-mix(in srgb, var(--ink) 7%, transparent); border-radius: 6px; padding-top: 6px; padding-right: 8px; }
 .cell .cbody { margin-top: 0; }
-.cell .s-tn { margin-top: auto; display: flex; flex-direction: column; justify-content: flex-end; } .cell .s-bot { display: flex; flex-direction: column; gap: 3px; }
+.cell .s-tn { margin-top: auto; display: flex; flex-direction: column; justify-content: flex-end; } .cell .s-bot { display: flex; flex-direction: column; gap: 3px; } .cell .s-pa, .cell .s-acr, .cell .s-mt, .cell .s-rng { display: flex; flex-direction: column; }
 .cell .s-ml, .cell .s-nt { display: flex; flex-direction: column; gap: 3px; } .cell .s-ml:empty, .cell .s-nt:empty, .cell .s-tn:empty { min-height: 0; }
 .cell .cal-type { align-self: stretch; width: 100%; font-size: 12px; padding: 2px 16px 2px 7px; }
 .cell .opp .otime { font-weight: 400; color: var(--muted); }
@@ -2520,9 +2520,9 @@ function renderWkResetBtn() {
    so a Recovery day's note sits level with a Side day's note even though the Side day has pitches above it */
 function alignCalRows() {
   const cells = [...document.querySelectorAll('#b-cal .cal > .cell')];
-  for (const c of cells) for (const s of c.querySelectorAll('.s-ml, .s-nt, .s-tn, .s-bot')) s.style.minHeight = '';
+  for (const c of cells) for (const s of c.querySelectorAll('.s-ml, .s-nt, .s-tn, .s-pa, .s-acr, .s-mt, .s-rng')) s.style.minHeight = '';
   for (let r = 0; r < cells.length; r += 7) { const row = cells.slice(r, r + 7);
-    for (const k of ['.s-ml', '.s-nt', '.s-tn', '.s-bot']) { const els = row.map(c => c.querySelector(k)).filter(Boolean); const h = Math.max(0, ...els.map(e => e.getBoundingClientRect().height)); if (h) els.forEach(e => e.style.minHeight = h + 'px'); } }
+    for (const k of ['.s-ml', '.s-nt', '.s-tn', '.s-pa', '.s-acr', '.s-mt', '.s-rng']) { const els = row.map(c => c.querySelector(k)).filter(Boolean); const h = Math.max(0, ...els.map(e => e.getBoundingClientRect().height)); if (h) els.forEach(e => e.style.minHeight = h + 'px'); } }
 }
 { let t = null; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (document.getElementById('b-cal')?.offsetParent) alignCalRows(); }, 120); }); }
 function weekColHTML(w) {
@@ -2635,11 +2635,11 @@ function renderCalendar() {
         <div class="s-nt">${day && day.note ? `<div class="cnote" title="${esc(day.note)}">📝 ${esc(day.note)}</div>` : ''}${(() => { const rp = selfReports.get(d); const lo = rp ? feelLow(rp.feel) : []; return lo.length ? `<div class="feelflag" title="Player reported${rp.feelNote ? `: ${esc(rp.feelNote)}` : ''}">⚠ ${esc(lo.join(' · '))}</div>` : ''; })()}</div>
         <div class="s-tn">${teamNote(d) ? `<div class="tnote" title="Team note (schedule sheet): ${esc(teamNote(d))}">📌 ${esc(teamNote(d))}</div>` : ''}</div>
         <div class="s-bot"><div class="cbody"${day && day.items.length ? ` data-tip="${esc(dayPlanTip(d, day))}"` : ''}>
-          ${p || act !== null ? `<div class="pa">${p ? (() => { const sp = splitPlanned(day); return `<span title="${sp.oN} throws${sp.zN + sp.wuN ? ` plus ${sp.zN + sp.wuN} plyo warmup` : ''} · ${fmt(p)} workload units"><em class="plab">Plan </em><b class="pthr">${sp.oN}</b><i class="psl">/</i><b>${fmt(p)}</b></span>`; })() : '<span></span>'}${act !== null ? `<span>Act <b class="${diff > 0 ? 'diffpos' : 'diffneg'}">${fmt(act)}</b></span>` : ''}</div>` : ''}
-          ${(() => { const pr = (B.rbasis === 'actual' && hasActual(d)) ? PM.get(d) : RM.get(d); const ae = hasActual(d) ? AM.get(d) : null; const pv = pr && (p || day) ? pr.ac : null; /* Off days show it too */ const av = ae && d >= acFrom() ? ae.ac9 : null; if (pv === null && av === null) return ''; return `<div class="acr">${pv !== null ? `<span>ACWR <b class="${acCls(pv, pr.ready)}">${fmt(pv, 2)}</b></span>` : '<span></span>'}${av !== null ? `<span>Act <b class="${acCls(av, acReady(d))}">${fmt(av, 2)}</b></span>` : ''}</div>`; })()}
+          <div class="s-pa">${p || act !== null ? `<div class="pa">${p ? (() => { const sp = splitPlanned(day); return `<span title="${sp.oN} throws${sp.zN + sp.wuN ? ` plus ${sp.zN + sp.wuN} plyo warmup` : ''} · ${fmt(p)} workload units"><em class="plab">Plan </em><b class="pthr">${sp.oN}</b><i class="psl">/</i><b>${fmt(p)}</b></span>`; })() : '<span></span>'}${act !== null ? `<span>Act <b class="${diff > 0 ? 'diffpos' : 'diffneg'}">${fmt(act)}</b></span>` : ''}</div>` : ''}</div>
+          <div class="s-acr">${(() => { const pr = (B.rbasis === 'actual' && hasActual(d)) ? PM.get(d) : RM.get(d); const ae = hasActual(d) ? AM.get(d) : null; const pv = pr && (p || day) ? pr.ac : null; /* Off days show it too */ const av = ae && d >= acFrom() ? ae.ac9 : null; if (pv === null && av === null) return ''; return `<div class="acr">${pv !== null ? `<span>ACWR <b class="${acCls(pv, pr.ready)}">${fmt(pv, 2)}</b></span>` : '<span></span>'}${av !== null ? `<span>Act <b class="${acCls(av, acReady(d))}">${fmt(av, 2)}</b></span>` : ''}</div>`; })()}</div>
         </div>
-        ${calMT(d, day)}
-        ${(() => { const r = RM.get(d); if (!r || !r.ready || (B.rbasis === 'actual' && hasActual(d))) return ''; const st = p > r.hi ? 'over' : (!r.loFree && p < r.lo) ? 'under' : 'ok'; return `<div class="rng ${d > pEnd ? 'next' : st}"${ctip(targetsTip(d, r))}>${d > pEnd ? 'Next day · ' : ''}Available WL <b>${r.loFree || r.hi < 0 ? '≤ ' : ''}${rangeText2(r, true).replace(/^≤ /, '')}</b>${st === 'over' && d <= pEnd ? ' ▲' : st === 'under' && d <= pEnd ? ' ▼' : ''}</div>`; })()}
+        <div class="s-mt">${calMT(d, day)}</div>
+        <div class="s-rng">${(() => { const r = RM.get(d); if (!r || !r.ready || (B.rbasis === 'actual' && hasActual(d))) return ''; const st = p > r.hi ? 'over' : (!r.loFree && p < r.lo) ? 'under' : 'ok'; return `<div class="rng ${d > pEnd ? 'next' : st}"${ctip(targetsTip(d, r))}>${d > pEnd ? 'Next day · ' : ''}Available WL <b>${r.loFree || r.hi < 0 ? '≤ ' : ''}${rangeText2(r, true).replace(/^≤ /, '')}</b>${st === 'over' && d <= pEnd ? ' ▲' : st === 'under' && d <= pEnd ? ' ▼' : ''}</div>`; })()}</div>
       </div></div>`;
     }
     h += weekColHTML(w);
