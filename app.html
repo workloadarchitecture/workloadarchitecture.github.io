@@ -434,8 +434,19 @@ select.f-type.none { color: var(--muted); border-style: dashed; }
 .cell .s-ml, .cell .s-nt { display: flex; flex-direction: column; gap: 3px; } .cell .s-ml:empty, .cell .s-nt:empty, .cell .s-tn:empty { min-height: 0; }
 .cell .cal-type { align-self: stretch; width: 100%; font-size: 12px; padding: 2px 16px 2px 7px; }
 .cell .opp .otime { font-weight: 400; color: var(--muted); }
+.tlogo { height: 1.25em; width: auto; vertical-align: -0.3em; margin-right: 3px; } .tlogo.big { height: 1.6em; }
+/* home games navy, road games white, team off days gray (from the first Spring Training game on) */
+.cell.side-home, .pm-cell.side-home { background: #0C2340; color: #fff; } .cell.side-road, .pm-cell.side-road { background: #FFFFFF; color: #17201d; } .cell.side-off, .pm-cell.side-off { background: #C4CED3; color: #17201d; }
+.cell.side-home .dn, .cell.side-home .opp, .cell.side-home .opp .otime, .cell.side-home .mline, .cell.side-home .mline .gpl, .cell.side-home .pa, .cell.side-home .pa b, .cell.side-home .pa .pthr, .cell.side-home .pa .psl, .cell.side-home .acr, .cell.side-home .acr b, .cell.side-home .tnote, .cell.side-home .mt, .cell.side-home .mt label { color: #fff; }
+.cell.side-home .opp .otime, .cell.side-home .mline, .cell.side-home .pa .pthr, .cell.side-home .acr { color: #c9d4e3; }
+.cell.side-home .acr b.over { color: #ff9b9b; } .cell.side-home .acr b.under { color: #ffd27a; } .cell.side-home .pa .diffpos, .cell.side-home .pa .diffneg { color: #9fd0ff; }
+.cell.side-road .dn, .cell.side-off .dn, .cell.side-road .opp, .cell.side-off .opp { color: #17201d; }
+.cell.side-off .mline, .cell.side-off .acr, .cell.side-off .opp .otime { color: #3f4a47; }
+.pm-cell.side-home .pm-dn, .pm-cell.side-home .pm-op, .pm-cell.side-home .pm-wl { color: #fff; } .pm-cell.side-home .pm-act { color: #9fd0ff; } .pm-cell.side-off .pm-op, .pm-cell.side-road .pm-op { color: #3f4a47; }
+.pm-cell.side-home .pm-tnote { background: #fff; box-shadow: 0 0 0 1px #0C2340; }
+.cell.side-home .cal-type.none { color: #c9d4e3; border-color: #6d7f99; } .cell.side-off .cal-type.none { color: #3f4a47; border-color: #8e9a9f; }
 /* a heavy navy line where one month ends and the next begins (as on the PDF calendar) */
-.cell .mbar { position: absolute; background: var(--mline, #0C2340); pointer-events: none; z-index: 1; } .cell .mbar.mtop { left: 0; right: 0; top: 0; height: 3px; } .cell .mbar.mleft { top: 0; bottom: 0; left: 0; width: 3px; }
+.cell .mbar { position: absolute; background: #0C2340; pointer-events: none; z-index: 1; } .cell .mbar.mtop { left: 0; right: 0; top: 0; height: 4px; background: linear-gradient(#0C2340 0 1.5px, #fff 1.5px 2.5px, #0C2340 2.5px); } .cell .mbar.mleft { top: 0; bottom: 0; left: 0; width: 4px; background: linear-gradient(90deg, #0C2340 0 1.5px, #fff 1.5px 2.5px, #0C2340 2.5px); }
 [data-theme="dark"] .cell { --mline: #8db8e3; } @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cell { --mline: #8db8e3; } }
 .cell .wl { margin-top: auto; display: flex; justify-content: space-between; gap: 4px; font-size: 11.5px; }
 .cell .wl b { font-weight: 600; }
@@ -1145,9 +1156,69 @@ function applySchedule(values) {
     out.set(d, {label, time: games.map(x => x.t).filter(Boolean).join(' / ')});
   }
   sheetSched = out;
+  for (const d of out.keys()) oppAbbrs(d).forEach(loadLogo);
 }
 const dayLabel = d => isLive(d) ? 'LIVE BP' : (schedule.get(d) || sheetSched.get(d)?.label || '');
 const dayTime = d => (!isLive(d) && !schedule.get(d) && sheetSched.get(d)?.time) || '';
+/* ---------- Home / road / off-day colors (from the first Spring Training game on) ----------
+   Home games (vs) Uniform Navy, road games (at) white, team off days Uniform Gray. Before games begin the calendar stays white.
+   A split-squad day with any home game counts as home. */
+const SIDE_BG = {home: '#0C2340', road: '#FFFFFF', off: '#C4CED3'}, SIDE_RGB = {home: [12, 35, 64], road: [255, 255, 255], off: [196, 206, 211]};
+function gamesStart() { const k = [...KEY_DATES].filter(([d, v]) => /first spring training game|spring training games? begin/i.test(v.label || '')).map(([d]) => d).sort()[0];
+  if (k) return k; const g = [...sheetSched].filter(([d, v]) => v.label && !/^off$/i.test(v.label)).map(([d]) => d).sort()[0]; return g || '9999-12-31'; }
+function gameSide(d) {
+  if (isLive(d) || d < gamesStart()) return '';
+  const lab = dayLabel(d); if (!lab) return ''; if (/^off$/i.test(lab.trim())) return 'off';
+  const parts = lab.split('/').map(x => x.trim()); if (parts.some(x => /^vs\b/i.test(x))) return 'home'; if (parts.some(x => /^(at|@)\s*/i.test(x))) return 'road'; return '';
+}
+/* ---------- Opponent logos ----------
+   Logo files live in the site's logos folder, named by team abbreviation (logos/TOR.png). They can be plain screenshots:
+   the site removes a solid background, trims the edges and adds a thin white outline so the logo shows on navy, white or gray.
+   A team with no file simply shows no logo. */
+const LOGO_BASE = window.__LOGO_BASE || 'logos/';
+const LOGOS = new Map(); // abbr -> {state: 'loading' | 'ok' | 'none', canvas, url}
+const oppAbbrs = d => { const lab = dayLabel(d); if (!lab || isLive(d)) return []; return [...new Set(lab.split('/').map(x => (/^(?:at|vs|@)\s*([A-Za-z][A-Za-z0-9]{1,3})\b/i.exec(x.trim()) || [])[1]).filter(Boolean).map(x => x.toUpperCase()))]; };
+let logoTimer = null;
+function logoReady() { clearTimeout(logoTimer); logoTimer = setTimeout(() => { try { if (document.getElementById('b-cal')?.offsetParent && B.mode === 'month') renderCalendar(); } catch (e) {} try { if (document.getElementById('pv')?.offsetParent) renderPlayer(); } catch (e) {} }, 150); }
+function loadLogo(ab) {
+  if (LOGOS.has(ab)) return LOGOS.get(ab); const L = {state: 'loading'}; LOGOS.set(ab, L);
+  const img = new Image(); img.crossOrigin = 'anonymous';
+  img.onload = () => { try { L.canvas = cleanLogo(img); L.url = L.canvas.toDataURL('image/png'); L.state = 'ok'; } catch (e) { L.state = 'none'; } logoReady(); };
+  img.onerror = () => { L.state = 'none'; };
+  img.src = LOGO_BASE + ab + '.png'; return L;
+}
+const logoOf = ab => { const L = loadLogo(ab); return L.state === 'ok' ? L : null; };
+function cleanLogo(img) {
+  const S = 160, k = Math.min(1, S / Math.max(img.naturalWidth, img.naturalHeight)), w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.drawImage(img, 0, 0, w, h);
+  const id = x.getImageData(0, 0, w, h), a = id.data, N = w * h, at = i => i * 4;
+  const border = []; for (let i = 0; i < w; i++) border.push(i, (h - 1) * w + i); for (let j = 0; j < h; j++) border.push(j * w, j * w + w - 1);
+  const clearEdge = border.filter(i => a[at(i) + 3] < 200).length / border.length;
+  if (clearEdge < 0.3) { // a screenshot with a solid background: find it on the edges and flood it away
+    const buckets = new Map(); for (const i of border) { const q = (a[at(i)] >> 4) + ',' + (a[at(i) + 1] >> 4) + ',' + (a[at(i) + 2] >> 4); const b = buckets.get(q) || {n: 0, r: 0, g: 0, bl: 0}; b.n++; b.r += a[at(i)]; b.g += a[at(i) + 1]; b.bl += a[at(i) + 2]; buckets.set(q, b); }
+    const top = [...buckets.values()].sort((p, q) => q.n - p.n)[0], bg = [top.r / top.n, top.g / top.n, top.bl / top.n];
+    const dist = i => Math.hypot(a[at(i)] - bg[0], a[at(i) + 1] - bg[1], a[at(i) + 2] - bg[2]);
+    const T = 48, seen = new Uint8Array(N), q = []; for (const i of border) if (dist(i) < T && !seen[i]) { seen[i] = 1; q.push(i); }
+    while (q.length) { const i = q.pop(); a[at(i) + 3] = 0; const px = i % w, py = (i / w) | 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = px + dx, ny = py + dy; if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue; const n = ny * w + nx; if (!seen[n] && dist(n) < T) { seen[n] = 1; q.push(n); } } }
+    for (let i = 0; i < N; i++) { if (seen[i] || a[at(i) + 3] === 0) continue; const px = i % w, py = (i / w) | 0; let near = false; // soften the edge left behind
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = px + dx, ny = py + dy; if (nx >= 0 && ny >= 0 && nx < w && ny < h && seen[ny * w + nx]) near = true; }
+      if (near) { const dd = dist(i); if (dd < T * 2) a[at(i) + 3] = Math.round(a[at(i) + 3] * Math.max(0, (dd - T) / T)); } }
+    x.putImageData(id, 0, 0);
+  }
+  let x0 = w, y0 = h, x1 = -1, y1 = -1; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (a[at(j * w + i) + 3] > 24) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; }
+  if (x1 < 0) throw new Error('empty logo');
+  const R = 3, tw0 = x1 - x0 + 1, th0 = y1 - y0 + 1, out = document.createElement('canvas'); out.width = tw0 + 2 * R; out.height = th0 + 2 * R;
+  const sil = document.createElement('canvas'); sil.width = tw0; sil.height = th0; const sx = sil.getContext('2d'); sx.drawImage(c, x0, y0, tw0, th0, 0, 0, tw0, th0); sx.globalCompositeOperation = 'source-in'; sx.fillStyle = '#fff'; sx.fillRect(0, 0, tw0, th0);
+  const ox = out.getContext('2d'); for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) if (dx * dx + dy * dy <= R * R) ox.drawImage(sil, R + dx, R + dy); // the white outline
+  ox.drawImage(c, x0, y0, tw0, th0, R, R, tw0, th0); return out;
+}
+/* the logo flattened onto a background color, as JPEG data for the PDF */
+const LOGO_JPG = new Map();
+function logoJpeg(ab, bgHex) { const L = logoOf(ab); if (!L) return null; const key = ab + bgHex; if (LOGO_JPG.has(key)) return LOGO_JPG.get(key);
+  const c = document.createElement('canvas'); c.width = L.canvas.width; c.height = L.canvas.height; const x = c.getContext('2d'); x.fillStyle = bgHex; x.fillRect(0, 0, c.width, c.height); x.drawImage(L.canvas, 0, 0);
+  const v = {b64: c.toDataURL('image/jpeg', 0.92).split(',')[1], w: c.width, h: c.height}; LOGO_JPG.set(key, v); return v; }
+const logoImgs = (d, cls) => oppAbbrs(d).map(ab => { const L = logoOf(ab); return L ? `<img class="${cls}" src="${L.url}" alt="" aria-hidden="true">` : ''; }).join('');
 // Ratios run to the last logged day; past it there is no data, not zero throwing
 const seriesEnd = () => lastActual;
 function dateRows(dates, cx, y0, showDates, showOpp) {
@@ -2462,10 +2533,11 @@ function mlSegs(day) { const L = moundLine(day); if (!L) return []; const lines 
 const GP_STYLE = 'A';
 const GP_INK = [23, 32, 29];
 function pdfMLW(segs, size) { const gs = size + 0.8; return segs.reduce((a, sg, i) => a + (i ? tw('·', size, true) + 4.5 : 0) + (sg.g ? (GP_STYLE === 'B' ? tw(sg.t, size, true) + 5 : tw(sg.t, gs, true)) : tw(sg.t, size, true)), 0); }
-function pdfML(pg, x, y, segs, size) { const gs = size + 0.8; let cx = x;
-  segs.forEach((sg, i) => { if (i) { const sw = tw('·', size, true) + 4.5; pg.text(cx + sw / 2, y, '·', {size, bold: true, color: GREY, align: 'center'}); cx += sw; }
+let PDF_ML_COL = null; // [normal, game] colors for a navy or gray day
+function pdfML(pg, x, y, segs, size) { const gs = size + 0.8; let cx = x; const cN = PDF_ML_COL ? PDF_ML_COL[0] : GREY, cG = PDF_ML_COL && PDF_ML_COL[1] ? PDF_ML_COL[1] : GP_INK;
+  segs.forEach((sg, i) => { if (i) { const sw = tw('·', size, true) + 4.5; pg.text(cx + sw / 2, y, '·', {size, bold: true, color: cN, align: 'center'}); cx += sw; }
     if (sg.g && GP_STYLE === 'B') cx += pg.chip(cx, y - size - 0.9, sg.t, [12, 35, 64], [255, 255, 255], size);
-    else cx += pg.text(cx, y, sg.t, {size: sg.g ? gs : size, bold: true, color: sg.g ? GP_INK : GREY}); });
+    else cx += pg.text(cx, y, sg.t, {size: sg.g ? gs : size, bold: true, color: sg.g ? cG : cN}); });
   return cx - x; }
 function moundLine(day) {
   if (!day) return '';
@@ -2544,9 +2616,9 @@ function renderCalendar() {
       const d = addDays(w, i); const day = B.draft[d]; const p = dayPlanWL(day); wp += p; if (c) wc += dayPlanWL(c.days[d]);
       const act = hasActual(d) ? actualWL(d) : null; if (act !== null) { wa += act; wan++; }
       const lab = dayLabel(d); const diff = act !== null ? act - p : null;
-      h += `<div class="cell ${d.slice(0, 7) !== B.month ? 'out' : ''} ${d === B.sel ? 'sel' : ''} ${selSet.has(d) ? 'insel' : ''} ${clipSet.has(d) ? 'clip' : ''} ${day && day.note ? 'hasnote' : ''} ${teamNote(d) ? 'hastn' : ''} ${kdClass(d)}" data-cal="${d}" draggable="true" tabindex="0" role="button" aria-label="Edit ${nice(d)}${KEY_DATES.get(d) ? ' · ' + esc(KEY_DATES.get(d).label) : ''}">
+      h += `<div class="cell ${d.slice(0, 7) !== B.month ? 'out' : ''} ${d === B.sel ? 'sel' : ''} ${selSet.has(d) ? 'insel' : ''} ${clipSet.has(d) ? 'clip' : ''} ${day && day.note ? 'hasnote' : ''} ${teamNote(d) ? 'hastn' : ''} ${kdClass(d)}${gameSide(d) ? ' side-' + gameSide(d) : ''}" data-cal="${d}" draggable="true" tabindex="0" role="button" aria-label="Edit ${nice(d)}${KEY_DATES.get(d) ? ' · ' + esc(KEY_DATES.get(d).label) : ''}">
         ${addDays(d, -7).slice(0, 7) !== d.slice(0, 7) && w !== ws[0] ? '<i class="mbar mtop" aria-hidden="true"></i>' : ''}${i > 0 && addDays(d, -1).slice(0, 7) !== d.slice(0, 7) ? '<i class="mbar mleft" aria-hidden="true"></i>' : ''}
-        <div class="top"><span class="dn ${d === TODAY ? 'today' : ''}"${kdTitle(d)}>${+d.slice(8)}</span>${lab ? `<span class="opp ${isLive(d) ? 'live' : ''}" title="${esc(lab)}${dayTime(d) ? ' ' + esc(dayTime(d)) : ''}">${esc(lab)}${dayTime(d) && !/^off$/i.test(lab) ? ` <span class="otime">${esc(dayTime(d))}</span>` : ''}</span>` : ''}</div>
+        <div class="top"><span class="dn ${d === TODAY ? 'today' : ''}"${kdTitle(d)}>${+d.slice(8)}</span>${lab ? `<span class="opp ${isLive(d) ? 'live' : ''}" title="${esc(lab)}${dayTime(d) ? ' ' + esc(dayTime(d)) : ''}">${logoImgs(d, 'tlogo')}${esc(lab)}${dayTime(d) && !/^off$/i.test(lab) ? ` <span class="otime">${esc(dayTime(d))}</span>` : ''}</span>` : ''}</div>
         <button type="button" class="dt cal-type ${day && day.type ? typeClass(day.type) : 'none'}" data-ct="${d}" aria-haspopup="menu" aria-label="Day type for ${nice(d)}: ${esc(day && day.type ? day.type : 'none')}" title="Pick the day type (Backspace clears it)">${esc(day && day.type ? day.type : '+ type')}</button>
         <div class="s-ml">${moundLine(day) ? `<div class="mline"${day && day.items.length ? ` data-tip="${esc(dayPlanTip(d, day))}"` : ''}>${mlSegs(day).map(g => g.g ? `<b class="gpl">${esc(g.t)}</b>` : esc(g.t)).join('<br>')}</div>` : ''}</div>
         <div class="s-nt">${day && day.note ? `<div class="cnote" title="${esc(day.note)}">📝 ${esc(day.note)}</div>` : ''}${(() => { const rp = selfReports.get(d); const lo = rp ? feelLow(rp.feel) : []; return lo.length ? `<div class="feelflag" title="Player reported${rp.feelNote ? `: ${esc(rp.feelNote)}` : ''}">⚠ ${esc(lo.join(' · '))}</div>` : ''; })()}</div>
@@ -3496,8 +3568,11 @@ class PdfPage {
     this.rect(x, y - 0.6, w, h, [255, 192, 0], [217, 164, 0], 0.5); this.pad(x + 1.2, y + 0.2, size / 6.6);
     L.forEach((l, i) => this.text(x + 2 + iw, y + size + 0.5 + i * lh, l, {size, bold: true, color: [58, 42, 0]})); return h; }
   noteBub(x, y, s, size, maxW, h) { h = h || size + 4.2; const iw = 6.2 * size / 6; const str = fit(s, size, true, maxW - iw - 5); const w = Math.min(maxW, tw(str, size, true) + iw + 5); this.rect(x, y - 0.6, w, h, [255, 192, 0], [217, 164, 0], 0.5); this.pad(x + 1.2, y - 0.2 + (h - 7.4) / 2, size / 6.6); this.text(x + 2 + iw, y + size + 0.5, str, {size, bold: true, color: [58, 42, 0]}); return w; }
-  image(x, y, w, h) { this.ops.push(`q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${x.toFixed(2)} ${(this.h - y - h).toFixed(2)} cm /Im1 Do Q`); }
+  image(x, y, w, h, name = 'Im1') { this.ops.push(`q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${x.toFixed(2)} ${(this.h - y - h).toFixed(2)} cm /${name} Do Q`); }
+  /* an opponent logo (JPEG on the cell's color), height h, returns its width */
+  logo(x, y, h, ab, bgHex) { const j = logoJpeg(ab, bgHex); if (!j) return 0; const name = 'L' + (PDF_EXTRA.findIndex(e => e.key === ab + bgHex) + 1 || PDF_EXTRA.push({key: ab + bgHex, ...j})); const w = h * j.w / j.h; this.image(x, y, w, h, name); return w; }
 }
+let PDF_EXTRA = []; // opponent logos used in the PDF being built
 function pdfBytes(pages, title) {
   const logo = atob(PDF_LOGO); const objs = [];
   const add = s => { objs.push(s); return objs.length; };
@@ -3505,11 +3580,13 @@ function pdfBytes(pages, title) {
   const f1 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
   const f2 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
   const im = add(`<< /Type /XObject /Subtype /Image /Width ${PDF_LOGO_W} /Height ${PDF_LOGO_H} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${logo.length} >>\nstream\n${logo}\nendstream`);
+  const extra = PDF_EXTRA.map((e, i) => { const bin = atob(e.b64); return ['L' + (i + 1), add(`<< /Type /XObject /Subtype /Image /Width ${e.w} /Height ${e.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bin.length} >>\nstream\n${bin}\nendstream`)]; });
+  const xo = `/Im1 ${im} 0 R` + extra.map(([n, id]) => ` /${n} ${id} 0 R`).join('');
   const info = add(`<< /Title (${pdfEsc(title)}) /Producer (Workload Lab) /CreationDate (D:${new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14)}) >>`);
   const kids = [];
   for (const pg of pages) {
     const body = pg.ops.join('\n'); const c = add(`<< /Length ${body.length} >>\nstream\n${body}\nendstream`);
-    kids.push(add(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${pg.w} ${pg.h}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> /XObject << /Im1 ${im} 0 R >> >> /Contents ${c} 0 R >>`));
+    kids.push(add(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${pg.w} ${pg.h}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> /XObject << ${xo} >> >> /Contents ${c} 0 R >>`));
   }
   objs[cat - 1] = `<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
   objs[pagesId - 1] = `<< /Type /Pages /Kids [${kids.map(k => `${k} 0 R`).join(' ')}] /Count ${kids.length} >>`;
@@ -3636,15 +3713,20 @@ function pdfCalendarPages(from, to, opt) {
       else if (L.base) pg.text(x0 + wkW / 2, y + 10, String(L.base), {size: 8.5, bold: true, align: 'center'});
       for (let i = 0; i < 7; i++) {
         const d = addDays(w, i), x = x0 + wkW + i * cw, xi = x + pad, day = B.draft[d], outside = !inR(d);
-        if (outside) pg.rect(x, y, cw, rh, [248, 249, 247]);
+        const side = outside ? '' : gameSide(d), nv = side === 'home', bgHex = side ? SIDE_BG[side] : '#FFFFFF';
+        const C_INK = nv ? [255, 255, 255] : INK, C_SUB = nv ? [201, 212, 227] : side === 'off' ? [63, 74, 71] : GREY, C_TN = nv ? [255, 255, 255] : NAVY, C_MT = nv ? [255, 200, 120] : [176, 112, 16];
+        if (outside) pg.rect(x, y, cw, rh, [248, 249, 247]); else if (side && side !== 'road') pg.rect(x, y, cw, rh, SIDE_RGB[side]);
         // 1. date (left) · opponent and game time (right)
         const first = r === 0 && i === 0 && s === 0; let dw;
         if (+d.slice(8) === 1) { const mo = MON[+d.slice(5, 7) - 1], lbl = PDF_ES ? `1 ${ES_MON[mo].toUpperCase()}` : `${mo.toUpperCase()} 1`; dw = pdfRaw(() => tw(lbl, 6.8, true)) + 5; pg.rect(xi - 0.5, y + 1.6, dw, 8, NAVY); pdfRaw(() => pg.text(xi + 2, y + 7.8, lbl, {size: 6.8, bold: true, color: [255, 255, 255]})); }
-        else dw = pg.text(xi, y + 8, first ? `${MON[+d.slice(5, 7) - 1]} ${+d.slice(8)}` : String(+d.slice(8)), {size: 7.5, bold: true, color: outside ? GREY : INK});
+        else dw = pg.text(xi, y + 8, first ? `${MON[+d.slice(5, 7) - 1]} ${+d.slice(8)}` : String(+d.slice(8)), {size: 7.5, bold: true, color: outside ? GREY : C_INK});
         const lab = dayLabel(d);
-        if (lab) { const tm = /^off$/i.test(lab) ? '' : dayTime(d), room = iw - dw - 4, ow = tw(lab, 5.8, true), tmw = tm ? tw(tm, 5.4) + 2.5 : 0;
-          pdfRaw(() => { if (tm && ow + tmw <= room) { pg.text(x + cw - pad, y + 7.8, tm, {size: 5.4, color: GREY, align: 'right'}); pg.text(x + cw - pad - tmw, y + 7.8, lab, {size: 5.8, bold: true, color: isLive(d) ? [198, 47, 47] : INK, align: 'right', w: room - tmw}); }
-            else pg.text(x + cw - pad, y + 7.8, lab, {size: 5.8, bold: true, color: /^off$/i.test(lab) ? GREY : isLive(d) ? [198, 47, 47] : INK, align: 'right', w: room}); }); }
+        if (lab) { const tm = /^off$/i.test(lab) ? '' : dayTime(d), abs = outside ? [] : oppAbbrs(d).filter(ab => logoOf(ab)), LH = 6.6;
+          const lw = abs.reduce((a, ab) => { const j = logoJpeg(ab, bgHex); return a + (j ? LH * j.w / j.h + 1.5 : 0); }, 0);
+          const room = iw - dw - 4 - lw, ow = tw(lab, 5.8, true), tmw = tm ? tw(tm, 5.4) + 2.5 : 0, labC = /^off$/i.test(lab) ? C_SUB : isLive(d) ? [198, 47, 47] : C_INK;
+          let lx; pdfRaw(() => { if (tm && ow + tmw <= room) { pg.text(x + cw - pad, y + 7.8, tm, {size: 5.4, color: C_SUB, align: 'right'}); pg.text(x + cw - pad - tmw, y + 7.8, lab, {size: 5.8, bold: true, color: labC, align: 'right', w: room - tmw}); lx = x + cw - pad - tmw - Math.min(ow, room - tmw); }
+            else { pg.text(x + cw - pad, y + 7.8, lab, {size: 5.8, bold: true, color: labC, align: 'right', w: room}); lx = x + cw - pad - Math.min(ow, room); } });
+          let gx = lx - 1.5 - lw + 1.5; for (const ab of abs) gx += pg.logo(gx, y + 2.6, LH, ab, bgHex) + 1.5; }
         let yy = y + H_TOP;
         // 2. the day type: a bar across the whole day
         if (day && day.type && !outside) { const [bg, fg] = TYPE_COLORS[day.type] || ['#eaeeea', '#17201d']; const bgc = hexRgb(bg), off = bg.toLowerCase() === '#ffffff';
@@ -3652,15 +3734,15 @@ function pdfCalendarPages(from, to, opt) {
         yy += H_TYPE;
         // 3. mound work: one line when it fits, otherwise bullpen and game on their own lines (game part in bold)
         if (!outside && day) { const sg = mlSegs(day);
-          if (sg.length) { if (pdfMLW(sg, 5.6) <= iw) pdfML(pg, xi, yy + 5.2, sg, 5.6); else sg.forEach((g, j) => pdfML(pg, xi, yy + 5.2 + j * ML, [g], 5.6)); } }
+          if (sg.length) { PDF_ML_COL = nv ? [[201, 212, 227], [255, 255, 255]] : side === 'off' ? [[63, 74, 71], null] : null; if (pdfMLW(sg, 5.6) <= iw) pdfML(pg, xi, yy + 5.2, sg, 5.6); else sg.forEach((g, j) => pdfML(pg, xi, yy + 5.2 + j * ML, [g], 5.6)); PDF_ML_COL = null; } }
         yy += H_ML;
-        if (H_MT) { const mt = outside ? '' : mtTxt(d, day); if (mt) pg.text(xi, yy + 5, `Mode ${mt}`, {size: 5.4, bold: true, color: [176, 112, 16], w: iw}); yy += H_MT; }
+        if (H_MT) { const mt = outside ? '' : mtTxt(d, day); if (mt) pg.text(xi, yy + 5, `Mode ${mt}`, {size: 5.4, bold: true, color: C_MT, w: iw}); yy += H_MT; }
         // 4. the pitcher note: starts on the same line on every day of the week
         if (opt.notes && !outside && day && day.note) pdfRaw(() => pg.noteBubW(xi, yy + 0.4, day.note, 5.8, iw));
         yy += nSlot;
         // 5. the team note, always at the bottom
         const tn = opt.notes ? teamNote(d) : '';
-        if (tn) { const ty = y + rh - H_TN - 1; const pw = pg.pin(xi, ty + 0.6, 0.9) + 1; pdfRaw(() => pg.text(xi + pw, ty + 6.2, tn, {size: 5.7, bold: true, color: NAVY, w: iw - pw})); }
+        if (tn) { const ty = y + rh - H_TN - 1; const pw = pg.pin(xi, ty + 0.6, 0.9) + 1; pdfRaw(() => pg.text(xi + pw, ty + 6.2, tn, {size: 5.7, bold: true, color: C_TN, w: iw - pw})); }
         const k = KEY_DATES.get(d); if (k) pg.rect(x + 1, y + 1, cw - 2, rh - 2, null, [242, 194, 0], 1.5, k.style === 'dashed' ? [3, 2] : null);
       }
     });
@@ -3670,8 +3752,8 @@ function pdfCalendarPages(from, to, opt) {
     for (let i = 0; i <= 8; i++) { const x = i === 0 ? x0 : x0 + wkW + (i - 1) * cw; pg.line(x, top, x, top + gh, LINE, 0.5); }
     // a heavy navy line traces where one month ends and the next begins
     part.forEach((w, r) => { for (let i = 0; i < 7; i++) { const d = addDays(w, i), x = x0 + wkW + i * cw, y = RYS[r], rh = RHS[r];
-      if (r > 0 && addDays(d, -7).slice(0, 7) !== d.slice(0, 7)) pg.line(x, y, x + cw, y, NAVY, 2);
-      if (i > 0 && addDays(d, -1).slice(0, 7) !== d.slice(0, 7)) pg.line(x, y, x, y + rh, NAVY, 2); } });
+      if (r > 0 && addDays(d, -7).slice(0, 7) !== d.slice(0, 7)) { pg.line(x, y, x + cw, y, NAVY, 3); pg.line(x, y, x + cw, y, [255, 255, 255], 0.7); }
+      if (i > 0 && addDays(d, -1).slice(0, 7) !== d.slice(0, 7)) { pg.line(x, y, x, y + rh, NAVY, 3); pg.line(x, y, x, y + rh, [255, 255, 255], 0.7); } } });
     // key
     let lx = x0, ly = top + gh + 7; const keyItem = (draw, label, dw = 10) => { if (lx > x0 && lx + dw + 4 + tw(label, 6.3) > x0 + W) { lx = x0; ly += 11; } draw(lx, ly); lx += dw + 4 + pg.text(lx + dw + 4, ly + 5.5, label, {size: 6.3, color: GREY}) + 12; };
     { const kl = kdLegend(); if (kl.solid) keyItem((x, y) => pg.rect(x, y, 10, 7, null, [242, 194, 0], 1.4), kl.solid); if (kl.dashed) keyItem((x, y) => pg.rect(x, y, 10, 7, null, [242, 194, 0], 1.4, [2, 1.5]), kl.dashed); }
@@ -3721,7 +3803,8 @@ function pdfWeekPages(from, to, opt) {
       const x = X + i * cw, day = B.draft[d], outside = d < from || d > to; let yy = y0;
       if (outside) pg.rect(x, y0, cw, h - 15 - 2, [248, 249, 247]);
       pg.rect(x, yy, cw, 12, SOFT); pg.text(x + 4, yy + 8.5, short(d), {size: 8, bold: true}); pg.text(x + cw - 4, yy + 8.5, DOW[dow(d)], {size: 8, bold: true, color: GREY, align: 'right'});
-      const lab = dayLabel(d); if (lab) pdfRaw(() => pg.text(x + cw / 2, yy + 8.3, lab, {size: 6.3, bold: true, color: isLive(d) ? [198, 47, 47] : GREY, align: 'center', w: cw - 60}));
+      const lab = dayLabel(d); if (lab) { const lw = pdfRaw(() => Math.min(tw(lab, 6.3, true), cw - 60)), abs = oppAbbrs(d).filter(ab => logoOf(ab)); let gx = x + cw / 2 - lw / 2 - 2; for (const ab of [...abs].reverse()) { const j = logoJpeg(ab, '#F3F5F2'); if (!j) continue; const wL = 7.5 * j.w / j.h; gx -= wL; pg.logo(gx, yy + 2.2, 7.5, ab, '#F3F5F2'); gx -= 1.5; }
+        pdfRaw(() => pg.text(x + cw / 2, yy + 8.3, lab, {size: 6.3, bold: true, color: isLive(d) ? [198, 47, 47] : GREY, align: 'center', w: cw - 60})); }
       yy += 14;
       if (day && day.type && !outside) { const [bg, fg] = TYPE_COLORS[day.type] || ['#eaeeea', '#17201d']; pg.chip(x + 4, yy, day.type, hexRgb(bg), hexRgb(fg), 6.6, cw - 8); }
       const k = KEY_DATES.get(d); if (k) pg.text(x + cw - 4, yy + 7.5, '★', {size: 7, color: [200, 160, 0], align: 'right'});
@@ -3767,7 +3850,7 @@ function pdfWeekPages(from, to, opt) {
   return pages;
 }
 function buildPlanPdf(opt) {
-  const pages = [];
+  const pages = []; PDF_EXTRA = [];
   if (opt.calendar) pages.push(...pdfCalendarPages(opt.from, opt.to, opt));
   if (opt.chart) pages.push(pdfChartPage(opt.from, opt.to));
   if (opt.weeks) pages.push(...pdfWeekPages(opt.from, opt.to, opt));
@@ -3930,14 +4013,14 @@ function pvReportForm(d, day) {
     <div class="pv-btns"><button type="button" class="primary" id="pv-send">Send report</button><button type="button" id="pv-cancel">Cancel</button></div></div>`;
 }
 /* the opponent, shortened to fit a phone calendar: "@TOR" away, "TOR" home */
-const pmOpp = d => { const lab = dayLabel(d); if (!lab || /^off$/i.test(lab)) return ''; const f = lab.split('/')[0].trim(); const m = /^(at|vs)\s+(.+)$/i.exec(f); const t = m ? (m[1].toLowerCase() === 'at' ? '@' : '') + m[2].replace(/\s*\(DH\)/, '') : f; return `<span class="pm-op${isLive(d) ? ' live' : ''}" title="${esc(lab)}${dayTime(d) ? ' ' + esc(dayTime(d)) : ''}">${esc(t)}</span>`; };
+const pmOpp = d => { const lab = dayLabel(d); if (!lab || /^off$/i.test(lab)) return ''; const f = lab.split('/')[0].trim(); const m = /^(at|vs)\s+(.+)$/i.exec(f); const t = m ? (m[1].toLowerCase() === 'at' ? '@' : '') + m[2].replace(/\s*\(DH\)/, '') : f; return `<span class="pm-op${isLive(d) ? ' live' : ''}" title="${esc(lab)}${dayTime(d) ? ' ' + esc(dayTime(d)) : ''}">${logoImgs(d, 'tlogo')}${esc(t)}</span>`; };
 function pvMonthHTML() {
   const m = PV.month || (PV.month = (PV.date || pvToday()).slice(0, 7));
   const first = m + '-01'; const ws = weekStart(first); const lastD = addDays(shiftMonth(m, 1) + '-01', -1);
   let h = DOW.map((x, i) => `<div class="pm-hd">${LANG === 'es' ? ES_DOW1[i] : x.slice(0, 1)}</div>`).join('');
   for (let d = ws; d <= lastD || dow(d) !== 0; d = addDays(d, 1)) {
     const day = B.draft[d]; const act = hasActual(d) ? actualWL(d) : null; const rp = selfReports.has(d);
-    h += `<button type="button"${kdTitle(d)} class="pm-cell ${kdClass(d)} ${d.slice(0, 7) !== m ? 'out' : ''} ${d === pvToday() ? 'today' : ''}" data-pvd="${d}"><span class="pm-top"><span class="pm-dn">${+d.slice(8)}</span>${pmOpp(d)}</span>${day ? `<span class="pm-t ${typeClass(day.type)}">${esc(TYPE_ABBR[day.type] || day.type)}</span>` : ''}${wbShort(day) ? `<span class="wbdot" title="Weighted ball">⚖ ${wbShort(day)}</span>` : ''}${day && day.note ? '<span class="pm-note" title="Note from your coach"></span>' : ''}${teamNote(d) ? `<span class="pm-tnote" title="${esc(teamNote(d))}"></span>` : ''}<span class="pm-wl">${dayPlanWL(day) ? kfmt(dayPlanWL(day)) : ''}</span>${act !== null ? `<span class="pm-act">${rp && !DEVICE_DATES.has(d) ? '✓ ' : ''}${kfmt(act)}</span>` : ''}</button>`;
+    h += `<button type="button"${kdTitle(d)} class="pm-cell ${kdClass(d)}${gameSide(d) ? ' side-' + gameSide(d) : ''} ${d.slice(0, 7) !== m ? 'out' : ''} ${d === pvToday() ? 'today' : ''}" data-pvd="${d}"><span class="pm-top"><span class="pm-dn">${+d.slice(8)}</span>${pmOpp(d)}</span>${day ? `<span class="pm-t ${typeClass(day.type)}">${esc(TYPE_ABBR[day.type] || day.type)}</span>` : ''}${wbShort(day) ? `<span class="wbdot" title="Weighted ball">⚖ ${wbShort(day)}</span>` : ''}${day && day.note ? '<span class="pm-note" title="Note from your coach"></span>' : ''}${teamNote(d) ? `<span class="pm-tnote" title="${esc(teamNote(d))}"></span>` : ''}<span class="pm-wl">${dayPlanWL(day) ? kfmt(dayPlanWL(day)) : ''}</span>${act !== null ? `<span class="pm-act">${rp && !DEVICE_DATES.has(d) ? '✓ ' : ''}${kfmt(act)}</span>` : ''}</button>`;
     if (dow(d) === 6 && d >= lastD) break;
   }
   return `<div class="pv-card"><div class="pv-mnav"><button type="button" id="pm-prev" aria-label="Previous month">‹</button><b>${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][+m.slice(5) - 1]} ${m.slice(0, 4)}</b><button type="button" id="pm-next" aria-label="Next month">›</button></div><div class="pm-grid">${h}</div><p class="muted" style="font-size:12px;margin:8px 0 0">Top number: planned units. Bottom: actual (✓ = your report). Tap a day to open it.</p></div>`;
@@ -4050,7 +4133,7 @@ function renderPlayerInner() {
     ${today ? '' : '<div style="text-align:center;margin:-4px 0 10px"><button type="button" class="ghost" id="pv-today">Back to today</button></div>'}
     <div class="pv-strip">${week.map(x => { const dd = B.draft[x]; return `<button type="button" class="pv-sd ${x === d ? 'on' : ''}" data-pv="${x}"><span>${dowL(x)}</span><b>${+x.slice(8)}</b><i class="${dd ? typeClass(dd.type) : ''}">${dd ? esc(TYPE_ABBR[dd.type] || dd.type) : ''}</i>${wbShort(dd) ? `<em class="wbdot" title="Weighted ball">⚖ ${wbShort(dd)}</em>` : ''}</button>`; }).join('')}</div>
     <div class="pv-card">
-      <div class="pv-head"><span class="pv-type ${day ? typeClass(day.type) : ''}">${esc(day ? (day.type || 'Planned') : 'Nothing planned')}</span>${lab ? `<span class="pv-opp">${esc(lab)}${dayTime(d) ? ` · ${esc(dayTime(d))}` : ''}</span>` : ''}</div>
+      <div class="pv-head"><span class="pv-type ${day ? typeClass(day.type) : ''}">${esc(day ? (day.type || 'Planned') : 'Nothing planned')}</span>${lab ? `<span class="pv-opp">${logoImgs(d, 'tlogo big')}${esc(lab)}${dayTime(d) ? ` · ${esc(dayTime(d))}` : ''}</span>` : ''}</div>
       ${stats}
       ${teamNote(d) ? `<div class="pv-tnote">📌 ${esc(teamNote(d))}</div>` : ''}
       ${day && day.note ? `<div class="pv-note">📝 ${esc(day.note)}</div>` : ''}
