@@ -1194,24 +1194,35 @@ function cleanLogo(img) {
   const id = x.getImageData(0, 0, w, h), a = id.data, N = w * h, at = i => i * 4;
   const border = []; for (let i = 0; i < w; i++) border.push(i, (h - 1) * w + i); for (let j = 0; j < h; j++) border.push(j * w, j * w + w - 1);
   const clearEdge = border.filter(i => a[at(i) + 3] < 200).length / border.length;
-  if (clearEdge < 0.3) { // a screenshot with a solid background: find it on the edges and flood it away
-    const buckets = new Map(); for (const i of border) { const q = (a[at(i)] >> 4) + ',' + (a[at(i) + 1] >> 4) + ',' + (a[at(i) + 2] >> 4); const b = buckets.get(q) || {n: 0, r: 0, g: 0, bl: 0}; b.n++; b.r += a[at(i)]; b.g += a[at(i) + 1]; b.bl += a[at(i) + 2]; buckets.set(q, b); }
+  if (clearEdge < 0.3) { // a screenshot with a solid background: the background color is cleared everywhere, including enclosed gaps (the inside of a P or a B)
+    const buckets = new Map(); for (const i of border) { const q = (a[at(i)] >> 4) + ',' + (a[at(i) + 1] >> 4) + ',' + (a[at(i) + 2] >> 4); const bk = buckets.get(q) || {n: 0, r: 0, g: 0, bl: 0}; bk.n++; bk.r += a[at(i)]; bk.g += a[at(i) + 1]; bk.bl += a[at(i) + 2]; buckets.set(q, bk); }
     const top = [...buckets.values()].sort((p, q) => q.n - p.n)[0], bg = [top.r / top.n, top.g / top.n, top.bl / top.n];
     const dist = i => Math.hypot(a[at(i)] - bg[0], a[at(i) + 1] - bg[1], a[at(i) + 2] - bg[2]);
-    const T = 48, seen = new Uint8Array(N), q = []; for (const i of border) if (dist(i) < T && !seen[i]) { seen[i] = 1; q.push(i); }
-    while (q.length) { const i = q.pop(); a[at(i) + 3] = 0; const px = i % w, py = (i / w) | 0;
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = px + dx, ny = py + dy; if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue; const n = ny * w + nx; if (!seen[n] && dist(n) < T) { seen[n] = 1; q.push(n); } } }
-    for (let i = 0; i < N; i++) { if (seen[i] || a[at(i) + 3] === 0) continue; const px = i % w, py = (i / w) | 0; let near = false; // soften the edge left behind
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = px + dx, ny = py + dy; if (nx >= 0 && ny >= 0 && nx < w && ny < h && seen[ny * w + nx]) near = true; }
-      if (near) { const dd = dist(i); if (dd < T * 2) a[at(i) + 3] = Math.round(a[at(i) + 3] * Math.max(0, (dd - T) / T)); } }
+    const T = 42, gone = new Uint8Array(N);
+    for (let i = 0; i < N; i++) if (dist(i) < T) { gone[i] = 1; a[at(i) + 3] = 0; }
+    for (let i = 0; i < N; i++) { if (gone[i]) continue; const px = i % w, py = (i / w) | 0; let near = false; // soften the edge pixels that were blended with the background
+      for (let dy = -1; dy <= 1 && !near; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = px + dx, ny = py + dy; if (nx >= 0 && ny >= 0 && nx < w && ny < h && gone[ny * w + nx]) { near = true; break; } }
+      if (near) { const dd = dist(i); if (dd < T * 2.2) { const f = Math.max(0, (dd - T) / (T * 1.2)); a[at(i) + 3] = Math.round(a[at(i) + 3] * f);
+        if (f > 0 && f < 1) for (let ch = 0; ch < 3; ch++) a[at(i) + ch] = Math.max(0, Math.min(255, Math.round((a[at(i) + ch] - bg[ch] * (1 - f)) / f))); } } } // un-mix the background from the edge color
     x.putImageData(id, 0, 0);
   }
   let x0 = w, y0 = h, x1 = -1, y1 = -1; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (a[at(j * w + i) + 3] > 24) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; }
   if (x1 < 0) throw new Error('empty logo');
-  const R = 3, tw0 = x1 - x0 + 1, th0 = y1 - y0 + 1, out = document.createElement('canvas'); out.width = tw0 + 2 * R; out.height = th0 + 2 * R;
-  const sil = document.createElement('canvas'); sil.width = tw0; sil.height = th0; const sx = sil.getContext('2d'); sx.drawImage(c, x0, y0, tw0, th0, 0, 0, tw0, th0); sx.globalCompositeOperation = 'source-in'; sx.fillStyle = '#fff'; sx.fillRect(0, 0, tw0, th0);
-  const ox = out.getContext('2d'); for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) if (dx * dx + dy * dy <= R * R) ox.drawImage(sil, R + dx, R + dy); // the white outline
-  ox.drawImage(c, x0, y0, tw0, th0, R, R, tw0, th0); return out;
+  // a thin white outline around the outside edge only: gaps inside the logo stay clear
+  const R = 2.6, P = 4, tw0 = x1 - x0 + 1, th0 = y1 - y0 + 1, W2 = tw0 + 2 * P, H2 = th0 + 2 * P;
+  const out = document.createElement('canvas'); out.width = W2; out.height = H2; const ox = out.getContext('2d'); ox.drawImage(c, x0, y0, tw0, th0, P, P, tw0, th0);
+  const od = ox.getImageData(0, 0, W2, H2), o = od.data, M = W2 * H2, A = i => o[i * 4 + 3];
+  const outside = new Uint8Array(M), q = []; // transparent space reachable from the edge of the picture
+  for (let i = 0; i < W2; i++) q.push(i, (H2 - 1) * W2 + i); for (let j = 0; j < H2; j++) q.push(j * W2, j * W2 + W2 - 1);
+  for (const i of q) outside[i] = 1;
+  while (q.length) { const i = q.pop(), px = i % W2, py = (i / W2) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = px + dx, ny = py + dy; if (nx < 0 || ny < 0 || nx >= W2 || ny >= H2) continue; const n = ny * W2 + nx; if (!outside[n] && A(n) < 128) { outside[n] = 1; q.push(n); } } }
+  const ring = new Float32Array(M), Ri = Math.ceil(R);
+  for (let i = 0; i < M; i++) { if (!outside[i]) continue; const px = i % W2, py = (i / W2) | 0; let best = 99;
+    for (let dy = -Ri; dy <= Ri; dy++) for (let dx = -Ri; dx <= Ri; dx++) { const nx = px + dx, ny = py + dy; if (nx < 0 || ny < 0 || nx >= W2 || ny >= H2) continue; if (A(ny * W2 + nx) >= 128) { const dd = Math.hypot(dx, dy); if (dd < best) best = dd; } }
+    ring[i] = Math.max(0, Math.min(1, R + 0.5 - best)); }
+  for (let i = 0; i < M; i++) { const r = ring[i]; if (!r) continue; const al = o[i * 4 + 3] / 255, ra = r * (1 - al), na = al + ra; if (na <= 0) continue; // white ring behind the logo's own edge pixels
+    for (let ch = 0; ch < 3; ch++) o[i * 4 + ch] = Math.round((o[i * 4 + ch] * al + 255 * ra) / na); o[i * 4 + 3] = Math.round(na * 255); }
+  ox.putImageData(od, 0, 0); return out;
 }
 /* the logo flattened onto a background color, as JPEG data for the PDF */
 const LOGO_JPG = new Map();
